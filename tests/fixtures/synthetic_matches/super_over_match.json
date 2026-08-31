@@ -1,0 +1,84 @@
+{
+  "meta": {
+    "data_version": "1.2.0",
+    "created": "2023-04-09",
+    "revision": 1
+  },
+  "info": {
+    "balls_per_over": 6,
+    "city": "Test City",
+    "dates": ["2023-04-08"],
+    "event": {"name": "Synthetic Test League", "match_number": 5},
+    "gender": "male",
+    "match_type": "T20",
+    "outcome": {"result": "tie", "eliminator": "Beta Titans"},
+    "overs": 20,
+    "player_of_match": ["B Player"],
+    "players": {
+      "Alpha Warriors": ["A Player"],
+      "Beta Titans": ["B Player"]
+    },
+    "registry": {
+      "people": {
+        "A Player": "aaaa0001",
+        "B Player": "bbbb0001"
+      }
+    },
+    "season": "2023",
+    "team_type": "club",
+    "teams": ["Alpha Warriors", "Beta Titans"],
+    "toss": {"decision": "field", "winner": "Beta Titans"},
+    "venue": "Synthetic Stadium"
+  },
+  "innings": [
+    {
+      "team": "Alpha Warriors",
+      "target": null,
+      "overs": [
+        {
+          "over": 0,
+          "deliveries": [
+            {"actual_delivery": "0.1", "batter": "A Player", "bowler": "B Player", "non_striker": "A Player", "runs": {"batter": 1, "extras": 0, "total": 1}}
+          ]
+        }
+      ]
+    },
+    {
+      "team": "Beta Titans",
+      "target": {"runs": 2, "overs": 20},
+      "overs": [
+        {
+          "over": 0,
+          "deliveries": [
+            {"actual_delivery": "0.1", "batter": "B Player", "bowler": "A Player", "non_striker": "B Player", "runs": {"batter": 1, "extras": 0, "total": 1}}
+          ]
+        }
+      ]
+    },
+    {
+      "team": "Beta Titans",
+      "super_over": true,
+      "overs": [
+        {
+          "over": 0,
+          "deliveries": [
+            {"actual_delivery": "0.1", "batter": "B Player", "bowler": "A Player", "non_striker": "B Player", "runs": {"batter": 6, "extras": 0, "total": 6}}
+          ]
+        }
+      ]
+    },
+    {
+      "team": "Alpha Warriors",
+      "super_over": true,
+      "target": {"runs": 7, "overs": 1},
+      "overs": [
+        {
+          "over": 0,
+          "deliveries": [
+            {"actual_delivery": "0.1", "batter": "A Player", "bowler": "B Player", "non_striker": "A Player", "runs": {"batter": 4, "extras": 0, "total": 4}}
+          ]
+        }
+      ]
+    }
+  ]
+}

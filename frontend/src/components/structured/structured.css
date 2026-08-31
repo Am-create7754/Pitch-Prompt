@@ -1,0 +1,233 @@
+.story-view {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.verdict-panel {
+  background: var(--surface-raised);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--accent);
+  border-radius: var(--radius);
+  padding: 16px 18px;
+}
+
+.verdict-text {
+  margin: 0;
+  font-size: 1.08em;
+  font-weight: 550;
+  line-height: 1.5;
+}
+
+.story-section h3 {
+  font-size: 1em;
+  margin-bottom: 8px;
+}
+
+.story-section-body {
+  color: var(--text-muted);
+  margin: 0 0 10px;
+}
+
+/* ---- Leadership table ---- */
+
+.leadership-table-wrap {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.leadership-table {
+  font-size: 0.9em;
+  min-width: 460px;
+}
+
+.leadership-table th,
+.leadership-table td {
+  padding: 8px 12px;
+  text-align: right;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+
+.leadership-table th:first-child,
+.leadership-table td.dim-name {
+  text-align: left;
+  color: var(--text-muted);
+  text-transform: capitalize;
+}
+
+.leadership-table tr:last-child td {
+  border-bottom: none;
+}
+
+.leading-value {
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.leader-chip {
+  background: var(--chip-bg);
+  color: var(--chip-text);
+  border-radius: 999px;
+  padding: 2px 10px;
+  font-size: 0.9em;
+  font-weight: 600;
+}
+
+.no-leader-chip {
+  color: var(--text-faint);
+  font-style: italic;
+  font-size: 0.85em;
+}
+
+/* ---- Weighted score ---- */
+
+.weighted-score-panel {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  background: var(--surface);
+}
+
+.weighted-profile-line {
+  color: var(--text-muted);
+  font-size: 0.88em;
+  margin: 2px 0 12px;
+}
+
+.weighted-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.weighted-bar-row {
+  display: grid;
+  grid-template-columns: 120px 1fr 34px;
+  align-items: center;
+  gap: 10px;
+}
+
+.weighted-bar-track {
+  height: 10px;
+  border-radius: 999px;
+  background: var(--bg);
+  overflow: hidden;
+}
+
+.weighted-bar-fill {
+  height: 100%;
+  background: var(--accent);
+  border-radius: 999px;
+  transition: width 0.25s ease;
+}
+
+.weighted-bar-value {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  font-size: 0.88em;
+}
+
+.normalization-note {
+  font-size: 0.8em;
+  color: var(--text-faint);
+  margin: 12px 0 0;
+}
+
+/* ---- Investigation ---- */
+
+.investigation-view {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.investigation-meta {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 0.82em;
+  color: var(--text-muted);
+}
+
+/* ---- Structured answer (Ask page) ---- */
+
+.answer-block {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px 18px;
+  font-size: 1.02em;
+  white-space: pre-wrap;
+}
+
+.follow-up-suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.follow-up-chip {
+  border: 1px solid var(--border);
+  background: var(--surface-raised);
+  border-radius: 999px;
+  padding: 6px 14px;
+  font-size: 0.85em;
+  color: var(--text);
+}
+.follow-up-chip:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.simple-result-table {
+  font-size: 0.92em;
+  width: 100%;
+}
+.simple-result-table th {
+  text-align: left;
+  color: var(--text-muted);
+  padding: 4px 12px 4px 0;
+  white-space: nowrap;
+  vertical-align: top;
+}
+.simple-result-table td {
+  padding: 4px 0;
+}
+
+.structured-answer {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.answer-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.answer-timing {
+  font-size: 0.78em;
+  color: var(--text-faint);
+  font-variant-numeric: tabular-nums;
+}
+
+.debug-panel {
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-sm);
+  padding: 8px 12px;
+  font-size: 0.8em;
+  color: var(--text-muted);
+}
+.debug-panel pre {
+  overflow-x: auto;
+}
+
+@media (max-width: 560px) {
+  .weighted-bar-row {
+    grid-template-columns: 90px 1fr 30px;
+  }
+}

@@ -1,0 +1,64 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ipl-intelligence-engine"
+version = "0.1.0"
+description = "AI-powered historical IPL analytics platform over ball-by-ball data. Python/SQL calculates; AI interprets and explains."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "Proprietary" }
+
+# Phase 1 adds the dependencies the ingestion pipeline actually uses: DuckDB (analytical
+# DB over Parquet), pyarrow (Parquet I/O), pandas (row-wise transform during parsing),
+# Pydantic (canonical entity validation). No other dependency is added speculatively
+# (see CLAUDE.md, rule 8).
+# Phase 8 adds Plotly -- the interactive charting library for the visualization
+# engine (worm/chase-pressure/over-by-over/partnership/comparison charts). It is a
+# core dependency because interactive charts are a required Phase 8 deliverable, not
+# optional; see docs/DECISIONS.md "Phase 8: Plotly chosen for interactive charts."
+dependencies = [
+    "duckdb>=1.0",
+    "pandas>=2.2",
+    "pyarrow>=16.0",
+    "pydantic>=2.6",
+    "plotly>=5.24",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+    "httpx>=0.27",
+]
+# Phase 7 adds the Anthropic SDK -- optional, not a core dependency, because the
+# deterministic Phase 0-6 system (and the agent's deterministic/context/blocked
+# routes) must keep working with zero AI configuration. Only `pip install -e ".[ai]"`
+# plus a real ANTHROPIC_API_KEY constructs a real provider; see
+# ipl_intelligence.ai.anthropic_provider and docs/DECISIONS.md.
+# Two provider SDKs, both optional -- a user only needs the key/package for whichever
+# one they actually use (see ipl_intelligence.ai.config.resolve_provider_choice).
+ai = [
+    "anthropic>=0.40",
+    "openai>=1.50",
+]
+# Optional -- static PNG/SVG/PDF export (fig.write_image) via Kaleido, which as of
+# v1.0 requires a local Chrome/Chromium install. Interactive HTML export
+# (fig.write_html) needs neither this extra nor Chrome, so static export staying
+# optional never blocks the (required) interactive output path.
+viz-static = [
+    "kaleido>=1.0",
+]
+# Phase 11 adds the FastAPI product API -- optional, since the deterministic
+# Phase 0-10 engine and its own CLIs keep working with zero web dependencies.
+# `httpx` is dev-only (FastAPI's TestClient); it never runs in production.
+api = [
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.32",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

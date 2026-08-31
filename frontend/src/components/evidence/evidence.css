@@ -1,0 +1,233 @@
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.76em;
+  font-weight: 600;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--chip-bg);
+  color: var(--chip-text);
+  white-space: nowrap;
+}
+
+.badge-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.badge-strong {
+  color: var(--strong);
+  background: color-mix(in srgb, var(--strong) 14%, transparent);
+}
+.badge-moderate {
+  color: var(--moderate);
+  background: color-mix(in srgb, var(--moderate) 16%, transparent);
+}
+.badge-limited {
+  color: var(--limited);
+  background: color-mix(in srgb, var(--limited) 16%, transparent);
+}
+
+.badge-sample {
+  color: var(--text-muted);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  font-weight: 500;
+}
+.badge-sample-small {
+  color: var(--danger);
+  border-color: var(--danger);
+}
+
+.badge-qualified {
+  color: var(--strong);
+  background: color-mix(in srgb, var(--strong) 12%, transparent);
+}
+.badge-unqualified {
+  color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 12%, transparent);
+}
+
+.badge-route {
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font-size: 0.68em;
+}
+
+/* ---- Claim / evidence cards ---- */
+
+.claim-card {
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--limited);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  padding: 12px 14px;
+  margin-bottom: 10px;
+}
+.claim-card.strength-strong {
+  border-left-color: var(--strong);
+}
+.claim-card.strength-moderate {
+  border-left-color: var(--moderate);
+}
+.claim-card.strength-limited {
+  border-left-color: var(--limited);
+}
+
+.claim-statement {
+  margin: 0 0 8px;
+  font-size: 0.98em;
+}
+
+.claim-badges {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+
+.why-toggle {
+  background: none;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 5px 12px;
+  font-size: 0.82em;
+  font-weight: 600;
+  color: var(--accent);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.why-toggle:hover {
+  border-color: var(--accent);
+}
+.why-toggle .chevron {
+  transition: transform 0.15s ease;
+}
+.why-toggle[aria-expanded='true'] .chevron {
+  transform: rotate(90deg);
+}
+
+.why-panel {
+  margin-top: 10px;
+  padding: 10px 12px;
+  background: var(--bg);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+}
+
+.why-section-title {
+  font-size: 0.72em;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-faint);
+  margin: 10px 0 6px;
+  font-weight: 700;
+}
+.why-section-title:first-child {
+  margin-top: 0;
+}
+
+.evidence-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 5px 0;
+  border-bottom: 1px dashed var(--border);
+  font-size: 0.88em;
+}
+.evidence-row:last-child {
+  border-bottom: none;
+}
+.evidence-row-label {
+  color: var(--text-muted);
+}
+.evidence-row-meta {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.counter-evidence .why-section-title {
+  color: var(--danger);
+}
+
+.limitations-list {
+  margin: 6px 0 0;
+  padding-left: 18px;
+  font-size: 0.85em;
+  color: var(--text-muted);
+}
+
+/* ---- Metric cards ---- */
+
+.metric-card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+  margin: 12px 0;
+}
+
+.metric-card {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  padding: 14px 16px;
+}
+
+.metric-card h4 {
+  font-size: 0.82em;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-faint);
+  margin: 0 0 10px;
+}
+
+.metric-card table {
+  font-size: 0.9em;
+}
+
+.metric-card th {
+  text-align: left;
+  color: var(--text-muted);
+  font-weight: 600;
+  padding: 3px 8px 3px 0;
+  white-space: nowrap;
+}
+
+.metric-card td {
+  text-align: right;
+  padding: 3px 0;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- Methodology ---- */
+
+.methodology-panel {
+  border: 1px dashed var(--border);
+  border-radius: var(--radius);
+  padding: 12px 16px;
+  font-size: 0.88em;
+  color: var(--text-muted);
+  background: var(--surface);
+}
+
+.methodology-panel ul {
+  margin: 6px 0 0;
+  padding-left: 18px;
+}
+
+@media (max-width: 560px) {
+  .evidence-row {
+    flex-direction: column;
+    gap: 2px;
+  }
+  .evidence-row-meta {
+    justify-content: flex-start;
+  }
+}

@@ -1,0 +1,86 @@
+{
+  "meta": {
+    "data_version": "1.2.0",
+    "created": "2023-04-02",
+    "revision": 1
+  },
+  "info": {
+    "balls_per_over": 6,
+    "dates": ["2023-04-01"],
+    "event": {"name": "Synthetic Test League", "match_number": 1},
+    "gender": "male",
+    "match_type": "T20",
+    "outcome": {"by": {"runs": 15}, "winner": "Alpha Warriors"},
+    "overs": 20,
+    "player_of_match": ["A Player"],
+    "players": {
+      "Alpha Warriors": ["A Player", "A2 Player", "E Player"],
+      "Beta Titans": ["B Player", "C Bowler", "D Bowler"]
+    },
+    "registry": {
+      "people": {
+        "A Player": "aaaa0001",
+        "A2 Player": "aaaa0002",
+        "E Player": "aaaa0003",
+        "B Player": "bbbb0001",
+        "C Bowler": "cccc0001",
+        "D Bowler": "dddd0001"
+      }
+    },
+    "season": 2023,
+    "team_type": "club",
+    "teams": ["Alpha Warriors", "Beta Titans"],
+    "toss": {"decision": "bat", "winner": "Alpha Warriors"},
+    "venue": "Synthetic Stadium, Test City"
+  },
+  "innings": [
+    {
+      "team": "Alpha Warriors",
+      "powerplays": [{"from": 0.1, "to": 6.6, "type": "mandatory"}],
+      "overs": [
+        {
+          "over": 0,
+          "deliveries": [
+            {"actual_delivery": "0.1", "batter": "A Player", "bowler": "C Bowler", "non_striker": "A2 Player", "runs": {"batter": 0, "extras": 0, "total": 0}},
+            {"actual_delivery": "0.2", "batter": "A Player", "bowler": "C Bowler", "non_striker": "A2 Player", "runs": {"batter": 4, "extras": 0, "total": 4}},
+            {"actual_delivery": "0.3", "batter": "A Player", "bowler": "C Bowler", "non_striker": "A2 Player", "extras": {"wides": 1}, "runs": {"batter": 0, "extras": 1, "total": 1}},
+            {"actual_delivery": "0.3", "batter": "A Player", "bowler": "C Bowler", "non_striker": "A2 Player", "runs": {"batter": 1, "extras": 0, "total": 1}},
+            {"actual_delivery": "0.4", "batter": "A2 Player", "bowler": "C Bowler", "non_striker": "A Player", "extras": {"legbyes": 1}, "runs": {"batter": 0, "extras": 1, "total": 1}},
+            {"actual_delivery": "0.5", "batter": "A2 Player", "bowler": "C Bowler", "non_striker": "A Player", "runs": {"batter": 0, "extras": 0, "total": 0}, "wickets": [{"kind": "bowled", "player_out": "A2 Player"}]},
+            {"actual_delivery": "0.6", "batter": "E Player", "bowler": "C Bowler", "non_striker": "A Player", "runs": {"batter": 6, "extras": 0, "total": 6}, "non_boundary": false}
+          ]
+        },
+        {
+          "over": 1,
+          "deliveries": [
+            {"actual_delivery": "1.1", "batter": "A Player", "bowler": "D Bowler", "non_striker": "E Player", "extras": {"noballs": 1, "byes": 2}, "runs": {"batter": 0, "extras": 3, "total": 3}},
+            {"actual_delivery": "1.1", "batter": "A Player", "bowler": "D Bowler", "non_striker": "E Player", "runs": {"batter": 0, "extras": 0, "total": 0}, "wickets": [{"kind": "run out", "player_out": "E Player", "fielders": [{"name": "B Player"}]}]},
+            {"actual_delivery": "1.2", "batter": "A Player", "bowler": "D Bowler", "non_striker": "E Player", "runs": {"batter": 2, "extras": 0, "total": 2}},
+            {"actual_delivery": "1.3", "batter": "A Player", "bowler": "D Bowler", "non_striker": "E Player", "runs": {"batter": 4, "extras": 0, "total": 4, "non_boundary": true}},
+            {"actual_delivery": "1.4", "batter": "A Player", "bowler": "D Bowler", "non_striker": "E Player", "runs": {"batter": 0, "extras": 0, "total": 0}},
+            {"actual_delivery": "1.5", "batter": "A Player", "bowler": "D Bowler", "non_striker": "E Player", "runs": {"batter": 1, "extras": 0, "total": 1}},
+            {"actual_delivery": "1.6", "batter": "E Player", "bowler": "D Bowler", "non_striker": "A Player", "runs": {"batter": 0, "extras": 0, "total": 0}, "wickets": [{"kind": "caught", "player_out": "E Player", "fielders": [{"name": "C Bowler"}]}]}
+          ]
+        }
+      ]
+    },
+    {
+      "team": "Beta Titans",
+      "target": {"runs": 24, "overs": 20},
+      "powerplays": [{"from": 0.1, "to": 6.6, "type": "mandatory"}],
+      "overs": [
+        {
+          "over": 0,
+          "deliveries": [
+            {"actual_delivery": "0.1", "batter": "B Player", "bowler": "A Player", "non_striker": "C Bowler", "runs": {"batter": 1, "extras": 0, "total": 1}},
+            {"actual_delivery": "0.2", "batter": "C Bowler", "bowler": "A Player", "non_striker": "B Player", "runs": {"batter": 0, "extras": 0, "total": 0}, "wickets": [{"kind": "lbw", "player_out": "C Bowler"}]},
+            {"actual_delivery": "0.3", "batter": "D Bowler", "bowler": "A Player", "non_striker": "B Player", "runs": {"batter": 0, "extras": 0, "total": 0}},
+            {"actual_delivery": "0.4", "batter": "D Bowler", "bowler": "A Player", "non_striker": "B Player", "runs": {"batter": 4, "extras": 0, "total": 4}},
+            {"actual_delivery": "0.5", "batter": "D Bowler", "bowler": "A Player", "non_striker": "B Player", "runs": {"batter": 0, "extras": 0, "total": 0}},
+            {"actual_delivery": "0.6", "batter": "D Bowler", "bowler": "A Player", "non_striker": "B Player", "runs": {"batter": 1, "extras": 0, "total": 1}}
+          ]
+        }
+      ]
+    }
+  ]
+}

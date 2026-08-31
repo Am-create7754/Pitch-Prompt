@@ -1,0 +1,15 @@
+raw_name,seasons_observed,note
+Delhi Daredevils,2007/08-2018,Renamed to Delhi Capitals for 2019 (same ownership group)
+Delhi Capitals,2019-2026,Successor name of Delhi Daredevils from 2019
+Kings XI Punjab,2007/08-2020/21,Renamed to Punjab Kings for 2021 (same ownership group)
+Punjab Kings,2021-2026,Successor name of Kings XI Punjab from 2021
+Royal Challengers Bangalore,2007/08-2023,Renamed to Royal Challengers Bengaluru for 2024 (city name change; same ownership group)
+Royal Challengers Bengaluru,2024-2026,Successor name of Royal Challengers Bangalore from 2024
+Deccan Chargers,2007/08-2012,Franchise slot discontinued after 2012; Sunrisers Hyderabad awarded the Hyderabad slot from 2013. Treated as a DIFFERENT ownership/franchise identity in this project's Phase 1 canonical data (not merged) -- this is a genuine judgment call, not a confirmed same-entity rename like the three above.
+Sunrisers Hyderabad,2013-2026,New franchise awarded the Hyderabad IPL slot from 2013 after Deccan Chargers was discontinued
+Rising Pune Supergiants,2016,"Same single team as ""Rising Pune Supergiant"" (2017) -- non-overlapping seasons, near-identical raw string. Believed to be a source spelling inconsistency (singular vs plural) for the one real team, NOT a rename between different entities."
+Rising Pune Supergiant,2017,"See note on ""Rising Pune Supergiants"" (2016) above -- same team."
+Gujarat Lions,2016-2017,Temporary IPL franchise while Chennai Super Kings and Rajasthan Royals served a suspension. Discontinued after 2017. NOT the same entity as Gujarat Titans (different ownership, 4-season gap).
+Gujarat Titans,2022-2026,New franchise awarded a Gujarat slot from 2022. NOT the same entity as Gujarat Lions.
+Pune Warriors,2011-2013,Defunct franchise (India Cements/Sahara ownership ended); no successor team in this project's canonical data.
+Kochi Tuskers Kerala,2011,One-season-only defunct franchise; no successor team in this project's canonical data.

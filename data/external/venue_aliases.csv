@@ -1,0 +1,13 @@
+raw_name_a,raw_name_b,seasons_a,seasons_b,note
+Feroz Shah Kotla,Arun Jaitley Stadium,2007/08-2017,2018-2026,Same Delhi ground; renamed in 2019 after Arun Jaitley. Non-overlapping seasons confirm a rename rather than two distinct grounds.
+"Sardar Patel Stadium, Motera","Narendra Modi Stadium, Ahmedabad",2009/10-2015,2021-2026,Same Ahmedabad ground; rebuilt and renamed (opened 2021). Non-overlapping seasons confirm a rename.
+"Punjab Cricket Association Stadium, Mohali",Punjab Cricket Association IS Bindra Stadium (incl. ", Mohali" / ", Mohali, Chandigarh" suffix variants),2007/08-2015,2016-2019,Same Mohali ground; renamed after I.S. Bindra. Non-overlapping seasons confirm a rename.
+Subrata Roy Sahara Stadium,Maharashtra Cricket Association Stadium (incl. ", Pune" suffix variant),2012-2013,2013-2026,Same Pune ground; "Subrata Roy Sahara Stadium" was the Sahara Group sponsorship-naming period. Overlaps by one season (2013) in the raw data -- treat with slightly lower confidence than the other three rows, which have a clean non-overlap.
+
+# These four rows document REAL-WORLD venue renames confirmed by non-overlapping (or
+# near non-overlapping) season ranges in the actual Cricsheet data. They are kept
+# separate from the mechanical ", City"/", Area, City" suffix normalization that
+# ipl_intelligence.ingestion.parse.normalize_venue() applies automatically (e.g.
+# "Eden Gardens" == "Eden Gardens, Kolkata"). Phase 1 does NOT merge the venues listed
+# in this file into a single canonical venue_id -- see DECISIONS.md "Venue identity
+# policy". This file is a documented reference for a later phase to consciously act on.

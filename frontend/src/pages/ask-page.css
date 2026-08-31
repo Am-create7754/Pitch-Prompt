@@ -1,0 +1,114 @@
+.ask-page h1 {
+  font-size: 2.1em;
+  margin-bottom: 6px;
+}
+
+.ask-subtitle {
+  color: var(--text-muted);
+  margin: 0 0 22px;
+}
+
+.ask-form {
+  display: flex;
+  gap: 10px;
+}
+
+.ask-form input {
+  flex: 1;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  font-size: 1.02em;
+}
+
+.ask-form input:focus-visible {
+  border-color: var(--accent);
+}
+
+.btn-primary {
+  background: var(--accent);
+  color: var(--accent-contrast);
+  border: none;
+  border-radius: var(--radius);
+  padding: 0 22px;
+  font-weight: 650;
+  font-size: 1em;
+}
+
+.btn-primary:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.ask-controls {
+  display: flex;
+  gap: 18px;
+  margin: 14px 0 20px;
+}
+
+.ask-toggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.86em;
+  color: var(--text-muted);
+}
+
+.example-prompts {
+  margin: 8px 0 28px;
+}
+
+.example-prompts-label {
+  font-size: 0.8em;
+  color: var(--text-faint);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-bottom: 8px;
+}
+
+.example-prompts-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.example-chip {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  border-radius: 999px;
+  padding: 8px 16px;
+  font-size: 0.88em;
+}
+
+.example-chip:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.ask-history {
+  display: flex;
+  flex-direction: column;
+  gap: 26px;
+}
+
+.ask-turn {
+  border-top: 1px solid var(--border);
+  padding-top: 20px;
+}
+
+.ask-turn-question {
+  font-size: 1.15em;
+  font-weight: 650;
+  margin: 0 0 14px;
+}
+
+@media (max-width: 560px) {
+  .ask-form {
+    flex-direction: column;
+  }
+  .btn-primary {
+    padding: 12px;
+  }
+}
