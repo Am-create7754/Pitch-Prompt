@@ -279,6 +279,19 @@ counter-evidence/limitations a `Claim`/`Finding` already carries -- it never ask
 the AI provider to re-explain evidence that already exists. `src/pages/` holds one
 component per top-level route (Ask, Players, Matches, Compare, Leaderboards).
 
+**`ipl_intelligence.benchmarks`** (Phase 12): a benchmark/hardening suite, not a new
+capability layer -- every module calls straight into `query_engine`/`ai`/`analytics`/
+`match_intelligence`/`investigation`/`story`/`api` and measures the result. `cases.py`
+generates ~270 benchmark questions from real dataset entities; `runner.py` executes
+them through the real `ai.agent.Agent` and cross-checks results against
+`query_engine.pipeline.execute_query` called directly; `grounding.py` validates real
+`StoryResult`s and runs adversarial probes through `story.claims.validate_story_claims`
+and `ai.agent._grounding_warnings`; `performance.py`/`load.py`/`server.py` time
+representative deterministic operations and real HTTP endpoints (via an actual running
+`uvicorn` server, reusing Phase 11's proven real-server-concurrency-test pattern, never
+`TestClient`); `report.py` assembles everything into `reports/benchmark_report.md`/
+`.json`. See `docs/DECISIONS.md` "Phase 12" for what it found.
+
 ### Request flow
 
 ```

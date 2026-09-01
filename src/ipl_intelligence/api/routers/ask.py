@@ -105,5 +105,6 @@ def ask(
         metadata=AskMetadata(
             route=response.route.value, iterations=response.iterations, duration_ms=duration_ms,
             tool_count=len(response.tools_executed), ai_enabled=req.ai_enabled, ai_used=response.route == Route.AI,
+            model_calls=response.model_calls, input_tokens=response.input_tokens, output_tokens=response.output_tokens,
         ),
     )

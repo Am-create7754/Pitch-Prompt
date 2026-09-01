@@ -225,11 +225,18 @@ class Agent:
         tools_executed: list[ToolResult] = []
         text: str | None = None
         iterations = 0
+        model_calls = 0
+        input_tokens: int | None = None
+        output_tokens: int | None = None
 
         for _ in range(self.max_iterations):
             iterations += 1
             try:
                 response = self.provider.complete(system=self.system_prompt, messages=messages, tools=schemas)
+                model_calls += 1
+                if response.usage is not None:
+                    input_tokens = (input_tokens or 0) + response.usage.input_tokens
+                    output_tokens = (output_tokens or 0) + response.usage.output_tokens
             except Exception as exc:
                 # A provider call failure (rate limit, auth, network, ...) is an
                 # infrastructure problem, not a reason to crash the whole agent --
@@ -274,6 +281,7 @@ class Agent:
         response_obj = AgentResponse(
             question=question, route=Route.AI, answer=text, tools_executed=tools_executed, warnings=warnings,
             iterations=iterations, duration_seconds=time.monotonic() - start, investigation=last_investigation, story=last_story,
+            model_calls=model_calls, input_tokens=input_tokens, output_tokens=output_tokens,
         )
         session.record(question, text, None, last_query_result)
         if last_investigation is not None:

@@ -25,8 +25,15 @@ User Question
 
 ## Project status
 
-This repository has completed **Phase 11: Productization — FastAPI API + React
-Intelligence Dashboard**. Phases 0-10 (below) remain the source of truth: the
+This repository has completed **Phase 12: Benchmarking, Optimization, Reliability,
+Security Hardening & Production Readiness — IPL Intelligence v1.0**, hardening
+(never rebuilding) everything Phases 0-11 already built: a reproducible benchmark
+suite (`ipl_intelligence.benchmarks`, `python -m ipl_intelligence.benchmarks`) measures
+correctness, grounding, deterministic-routing %, latency, and load against the real
+dataset; see "Benchmarking & production readiness (Phase 12)" below for exact numbers,
+commands, and the security review. Before that, Phase 11 delivered
+**Productization — FastAPI API + React Intelligence Dashboard**. Phases 0-10 (below)
+remain the source of truth: the
 `ipl_intelligence.api` package (`python -m uvicorn ipl_intelligence.api.app:app`)
 adapts the existing deterministic engine into a stable, typed HTTP API, and
 `frontend/` (React + Vite) is a browser product built on top of it — the browser
@@ -63,8 +70,9 @@ match stories, and qualified-leaderboard explanations — every claim citing the
 deterministic evidence it rests on, contradictory evidence preserved rather than
 cherry-picked, and never forcing a single "better" verdict unless the evidence (or an
 explicit, fully transparent weighting) actually supports one (see "Using the agent",
-"Investigating a match", and "Analytical stories & comparisons" below). A user-facing
-API/frontend has not been implemented yet; that starts at a later phase.
+"Investigating a match", and "Analytical stories & comparisons" below). The FastAPI
+API and React frontend (Phase 11, see "Running the product" below) are the
+user-facing product built on top of all of it.
 
 > **Phase numbering note**: `docs/ROADMAP.md`'s original Phase 5/6/9/10 labels ("Match
 > intelligence" / "Natural-language query engine" / "API + web application" /
@@ -75,9 +83,13 @@ API/frontend has not been implemented yet; that starts at a later phase.
 > "Evidence-Backed Analytical Storytelling, Comparative Intelligence & Visual
 > Narratives," and this repository's actual Phase 11 was "Productization: FastAPI API
 > + React Intelligence Dashboard" as described above (closest in spirit to
-> `ROADMAP.md`'s original Phase 9, but scoped and ordered differently). `ROADMAP.md`
-> itself was left unrenumbered — see `docs/DECISIONS.md` "Phase 5: phase-numbering
-> discrepancy vs. ROADMAP.md".
+> `ROADMAP.md`'s original Phase 9, but scoped and ordered differently), and this
+> repository's actual Phase 12 was "Benchmarking, Optimization, Reliability,
+> Security Hardening & Production Readiness" (`ROADMAP.md` has no equivalent phase
+> at all -- it ends at "replay, visualization, optimization and production
+> hardening" as part of its original Phase 10, never broken out as its own
+> benchmarking-first phase). `ROADMAP.md` itself was left unrenumbered — see
+> `docs/DECISIONS.md` "Phase 5: phase-numbering discrepancy vs. ROADMAP.md".
 
 See [docs/ROADMAP.md](docs/ROADMAP.md) for the full phase plan and
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the system design.
@@ -678,6 +690,7 @@ locally for a final check.
 | Backend seems to ignore a code change | `--reload`'s watcher was found unreliable in this project's dev environment (see `docs/DECISIONS.md` "Phase 11") — stop and restart `uvicorn` manually. |
 | CORS error in the browser console | You're loading the frontend from an origin other than `http://localhost:5173`/`http://127.0.0.1:5173` — set `IPL_API_CORS_ORIGINS` (comma-separated) on the backend to match, or use the default dev origin. |
 | `npx vitest run` hangs or times out | This project's dev environment needs Vitest's `threads` pool, not the default `forks` pool — already configured in `frontend/vite.config.js`; use `npm test`, not a bare `vitest` invocation with a different config. |
+| `npm test` reports "Timeout waiting for worker to respond" / 0 tests run | Transient: the Vitest worker pool is sensitive to heavy concurrent CPU load in this dev environment (e.g. a benchmark run happening at the same time) — not a code regression. Re-run `npm test` once the other process finishes; see `docs/TESTING_STRATEGY.md` "Phase 12 tests". |
 
 See `src/ipl_intelligence/api/` (`app.py` for the FastAPI app/middleware/lifespan,
 `models.py` for the request/response contracts, `dependencies.py`/`errors.py` for
@@ -686,3 +699,62 @@ shared plumbing, `sessions.py` for session-local conversation context,
 `visualization_helpers.py` for resolving charts on the `/api/ask` path) and
 `frontend/src/` plus `docs/ARCHITECTURE.md`/`docs/AI_BOUNDARIES.md`/
 `docs/DECISIONS.md` "Phase 11" for the full design rationale.
+
+## Benchmarking & production readiness (Phase 12)
+
+`ipl_intelligence.benchmarks` (`src/ipl_intelligence/benchmarks/`) is a reproducible
+benchmark/hardening suite over the real local dataset -- it measures the existing
+engine, it never reimplements it. See `docs/DECISIONS.md` "Phase 12" for the two real
+bugs it found and fixed (a leaderboard qualification-filter wiring bug, and an NLU
+filler-word bug that broke players whose Cricsheet initial is "A") and one significant
+profiled-but-deliberately-not-rewritten performance finding (an N+1 per-season query
+pattern making `GET /api/players/{id}` take ~4.4s).
+
+### Run the benchmark suite
+
+```bash
+python -m ipl_intelligence.benchmarks --quick
+```
+
+Fast subset (~90 cases, skips the load test) for iteration. For the full suite used to
+generate `reports/benchmark_report.md`:
+
+```bash
+python -m ipl_intelligence.benchmarks --full
+```
+
+Runs the complete ~270-case correctness/routing benchmark, grounding/adversarial
+checks, deterministic-operation timings, real-server API latency, payload-size
+checks, and a concurrency/load test -- writing `reports/benchmark_report.md` (and a
+machine-readable `reports/benchmark_report.json`) when it finishes. Add `--ai` to
+also attempt a small, optional live AI-efficiency sample (never required; degrades to
+"NOT MEASURED" cleanly if no provider is configured or a live call fails -- see
+`docs/DECISIONS.md` "Phase 12: token-usage plumbing"). Add `--no-load` to skip the
+real-server section (correctness/grounding/deterministic-performance only, faster).
+
+### What it measures
+
+- **Correctness / routing**: ~270 systematically-generated benchmark questions
+  (real entities pulled from the dataset, phrasings proven in
+  `tests/unit/test_nlu_*.py`) run through the real `ai.agent.Agent`, cross-checked
+  field-by-field against `query_engine.pipeline.execute_query` called directly --
+  reports overall accuracy, per-category accuracy, and the deterministic-routing
+  percentage (how many questions needed no LLM call at all).
+- **Grounding / hallucination**: runs `story.claims.validate_story_claims` against
+  real deterministic `StoryResult`s (expected clean -- and confirmed clean) AND
+  against hand-built adversarial claims/AI answers designed to be caught (a
+  fabricated number, a wrong player attribution, a bare superlative, an unknown
+  evidence id, a tool call for a tool that doesn't exist, a SQL-injection-style
+  argument, a simulated provider failure, a runaway tool-call loop) -- proving the
+  grounding/safety machinery actually works, not just that it's never been triggered.
+- **Performance**: p50/p95/p99 timings (after warm-up, over multiple iterations) for
+  representative deterministic operations and, in `--full` mode, real HTTP endpoints
+  against an actual running `uvicorn` server (never `TestClient` -- see
+  `docs/DECISIONS.md` "Phase 11" for why that distinction matters for this codebase).
+- **Load**: a lightweight concurrency test (1/4/8/16 concurrent clients) against the
+  real server, reporting throughput and latency at each level -- the practical safe
+  operating range for this single-machine v1 architecture, not a claim of scale.
+
+No live OpenAI/Anthropic call is ever required for the suite to run; every
+correctness/grounding/adversarial measurement uses `provider=None` or a scripted
+`FakeProvider`, matching every other automated test in this project.

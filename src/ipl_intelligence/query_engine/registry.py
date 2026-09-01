@@ -44,13 +44,24 @@ def _to_filters(query: CanonicalQuery, *, player_id: str | None = None) -> Analy
     )
 
 
-def _qualification_for(query: CanonicalQuery) -> Qualification:
+def _qualification_for(query: CanonicalQuery) -> Qualification | None:
     """`CanonicalQuery.min_sample_size` is a single override value; which
     `Qualification` dimension it applies to depends on `stat_type` -- batting cares
     about balls faced, bowling about legal balls bowled. Matchup discovery also uses
-    balls faced (a matchup's qualifying dimension is always "balls between this pair")."""
+    balls faced (a matchup's qualifying dimension is always "balls between this pair").
+
+    Returns `None` -- not `NO_QUALIFICATION` -- when no explicit override was given,
+    so `batting_leaderboard`/`bowling_leaderboard`'s own `qualification is None ->
+    DEFAULT_QUALIFICATIONS[metric]` fallback actually fires for every LEADERBOARD
+    query reached through the query engine (CLI/API/agent -- i.e. every real caller).
+    Passing `NO_QUALIFICATION` here instead (a concrete, all-`None`-fields
+    `Qualification`, not `None` itself) previously defeated that fallback silently:
+    a plain "highest strike rate" (no explicit "minimum N balls" phrase) returned
+    completely unqualified results -- e.g. a bowler's 400.0 strike rate off 2 balls
+    faced ranked #1 -- in direct violation of CLAUDE.md rule 12's sample-size-honesty
+    requirement. Found and fixed in Phase 12; see `docs/DECISIONS.md`."""
     if query.min_sample_size is None:
-        return NO_QUALIFICATION
+        return None
     if query.stat_type == StatType.BOWLING:
         return Qualification(min_legal_balls_bowled=query.min_sample_size)
     return Qualification(min_balls_faced=query.min_sample_size)

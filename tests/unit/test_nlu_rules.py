@@ -207,6 +207,18 @@ def test_hinglish_season_extracted():
 # --- ambiguity / unsupported / malformed --------------------------------------------------------
 
 
+def test_single_letter_initial_a_is_not_stripped_as_the_article():
+    """Phase 12 regression: "A" is a genuine Cricsheet first-initial for 28 real
+    players in this dataset (e.g. "A Kumble", "A Mishra", "A Nehra") -- `strip_fillers`
+    used to also treat a leading "a" as the English article and strip it, silently
+    reducing "A Mishra" to a bare "mishra" and turning an unambiguous, correctly
+    disambiguated name into a false ambiguous-player result. See docs/DECISIONS.md
+    "Phase 12"."""
+    result = parse("A Mishra wickets stats", None)
+    assert result.status == ParseStatus.PARSED
+    assert result.query.player == "a mishra"
+
+
 def test_bare_surname_is_still_parsed_but_defers_ambiguity_to_phase5():
     """Phase 6 doesn't second-guess an entity span it extracted -- "Singh stats" is a
     well-formed PLAYER_STATS parse; Phase 5's real ambiguous-player result (42

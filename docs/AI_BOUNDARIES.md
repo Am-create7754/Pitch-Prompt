@@ -288,6 +288,26 @@ are enforced structurally here, not just documented:
   supported: false`) renders its `unsupported_reason` as plain text, never a blank
   or fabricated chart (CLAUDE.md rule 16, now enforced at the UI layer too).
 
+## Phase 12: adversarial verification of this boundary
+
+Phase 12 added `ipl_intelligence.benchmarks.grounding`, which doesn't change this
+boundary -- it PROVES it, with adversarial evidence rather than assumption.
+`run_adversarial_claims` constructs known-bad `Claim`/`Evidence` pairs (a fabricated
+number, an unknown evidence id, a bare superlative, a wrong player attribution, a
+"strong" claim on a tiny sample) and confirms `story.claims.validate_story_claims`
+actually catches every one, with zero false positives on known-good claims.
+`run_adversarial_agent_scripts` scripts a `FakeProvider` to simulate a hallucinating/
+misbehaving model (a fabricated number in the final answer, no tool called at all, a
+request for a tool that doesn't exist, a SQL-injection-style tool argument, a
+provider that raises mid-call, a provider that never stops requesting tools) and
+confirms `ai.agent._grounding_warnings` and the agent's general failure handling
+behave correctly in every case -- 14/14 as of this phase (see
+`reports/benchmark_report.md`). This closes the loop CLAUDE.md rule 2 and this
+document's "AI MUST NOT" section describe: the boundary was always enforced by
+construction (no SQL/Python execution surface, a fixed tool allowlist, a heuristic
+grounding check), and Phase 12 is the first phase to demonstrate that with adversarial
+test cases rather than only the absence of a reported problem.
+
 ## Practical implication for implementation (Phase 7+)
 
 - The `ai` module's prompts, when finally written, must be constructed so that

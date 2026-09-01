@@ -9,7 +9,6 @@ against the real dataset rather than a synthetic one.
 import pytest
 
 from ipl_intelligence.analytics.filters import AnalyticsFilters
-from ipl_intelligence.analytics.qualification import NO_QUALIFICATION
 from ipl_intelligence.query_engine.model import CanonicalQuery, QueryIntent, Ranking, RankingDirection, StatType
 from ipl_intelligence.query_engine.registry import (
     OPERATIONS,
@@ -63,9 +62,16 @@ def test_to_filters_maps_canonical_query_fields():
     )
 
 
-def test_qualification_for_none_sample_size_is_unqualified():
+def test_qualification_for_none_sample_size_defers_to_the_metrics_own_default():
+    """`None` (not `NO_QUALIFICATION`) is the correct return here -- it lets
+    `batting_leaderboard`/`bowling_leaderboard`'s own `qualification is None ->
+    DEFAULT_QUALIFICATIONS[metric]` fallback fire for a plain "highest strike rate"
+    question with no explicit "minimum N balls" phrase. Returning the concrete
+    `NO_QUALIFICATION` object here (as this test used to assert) silently defeated
+    that fallback for every real LEADERBOARD caller (CLI/API/agent) -- found and
+    fixed in Phase 12, see docs/DECISIONS.md."""
     query = CanonicalQuery(intent=QueryIntent.LEADERBOARD, stat_type=StatType.BATTING)
-    assert _qualification_for(query) is NO_QUALIFICATION
+    assert _qualification_for(query) is None
 
 
 def test_qualification_for_batting_uses_balls_faced():

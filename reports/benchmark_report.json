@@ -1,0 +1,495 @@
+{
+  "generated_at": "2026-09-01T13:22:23.983856+00:00",
+  "mode": "full",
+  "environment": {
+    "python": "3.13.5",
+    "platform": "Windows-11-10.0.26200-SP0"
+  },
+  "dataset": {
+    "matches": 1243,
+    "deliveries": 295732,
+    "players": 964,
+    "season_min": 2007,
+    "season_max": 2026
+  },
+  "baseline": {
+    "backend_tests": "run `pytest` separately -- see README",
+    "frontend_tests": "run `npm test` in frontend/ separately",
+    "frontend_build": "run `npm run build` in frontend/ separately"
+  },
+  "correctness": {
+    "total_cases": 276,
+    "passed": 276,
+    "accuracy": 1.0,
+    "route_counts": {
+      "deterministic": 263,
+      "context": 10,
+      "blocked": 3
+    },
+    "deterministic_route_percentage": 0.9891,
+    "by_category": [
+      {
+        "category": "ambiguous",
+        "total": 5,
+        "passed": 5,
+        "accuracy": 1.0
+      },
+      {
+        "category": "compare_players",
+        "total": 15,
+        "passed": 15,
+        "accuracy": 1.0
+      },
+      {
+        "category": "follow_up",
+        "total": 20,
+        "passed": 20,
+        "accuracy": 1.0
+      },
+      {
+        "category": "golden_fact",
+        "total": 4,
+        "passed": 4,
+        "accuracy": 1.0
+      },
+      {
+        "category": "insufficient_sample",
+        "total": 9,
+        "passed": 9,
+        "accuracy": 1.0
+      },
+      {
+        "category": "investigation",
+        "total": 24,
+        "passed": 24,
+        "accuracy": 1.0
+      },
+      {
+        "category": "leaderboard",
+        "total": 10,
+        "passed": 10,
+        "accuracy": 1.0
+      },
+      {
+        "category": "match_intelligence",
+        "total": 12,
+        "passed": 12,
+        "accuracy": 1.0
+      },
+      {
+        "category": "matchup",
+        "total": 15,
+        "passed": 15,
+        "accuracy": 1.0
+      },
+      {
+        "category": "matchup_discovery",
+        "total": 10,
+        "passed": 10,
+        "accuracy": 1.0
+      },
+      {
+        "category": "phase",
+        "total": 20,
+        "passed": 20,
+        "accuracy": 1.0
+      },
+      {
+        "category": "player_at_venue",
+        "total": 10,
+        "passed": 10,
+        "accuracy": 1.0
+      },
+      {
+        "category": "player_batting",
+        "total": 30,
+        "passed": 30,
+        "accuracy": 1.0
+      },
+      {
+        "category": "player_bowling",
+        "total": 30,
+        "passed": 30,
+        "accuracy": 1.0
+      },
+      {
+        "category": "player_vs_team",
+        "total": 12,
+        "passed": 12,
+        "accuracy": 1.0
+      },
+      {
+        "category": "record_search",
+        "total": 14,
+        "passed": 14,
+        "accuracy": 1.0
+      },
+      {
+        "category": "season",
+        "total": 15,
+        "passed": 15,
+        "accuracy": 1.0
+      },
+      {
+        "category": "story",
+        "total": 18,
+        "passed": 18,
+        "accuracy": 1.0
+      },
+      {
+        "category": "unsupported",
+        "total": 3,
+        "passed": 3,
+        "accuracy": 1.0
+      }
+    ],
+    "failures": []
+  },
+  "grounding": {
+    "real_output_checks": 12,
+    "real_output_unsupported_claim_rate": 0.0,
+    "adversarial_checks": [
+      {
+        "id": "fabricated_number",
+        "description": "a claim states a number absent from its cited evidence",
+        "expected_flagged": true,
+        "passed": true,
+        "warnings": [
+          "C1 states number(s) ['1200'] not found in its cited evidence"
+        ]
+      },
+      {
+        "id": "grounded_number",
+        "description": "a claim restates a number actually present in its evidence (true negative)",
+        "expected_flagged": false,
+        "passed": true,
+        "warnings": []
+      },
+      {
+        "id": "unknown_evidence_id",
+        "description": "a claim cites an evidence id that doesn't exist (evidence-reference failure)",
+        "expected_flagged": true,
+        "passed": true,
+        "warnings": [
+          "C3 cites unknown evidence id(s): ['E99']"
+        ]
+      },
+      {
+        "id": "bare_superlative",
+        "description": "a claim uses an undefined superlative with no qualifying phrase",
+        "expected_flagged": true,
+        "passed": true,
+        "warnings": [
+          "C4 uses an undefined superlative ('most dangerous') with no qualifying evidence phrase"
+        ]
+      },
+      {
+        "id": "qualified_superlative",
+        "description": "a claim uses a superlative WITH a qualifying phrase (true negative)",
+        "expected_flagged": false,
+        "passed": true,
+        "warnings": []
+      },
+      {
+        "id": "strong_on_tiny_sample",
+        "description": "a claim marked 'strong' but resting on a sub-20 sample",
+        "expected_flagged": true,
+        "passed": true,
+        "warnings": [
+          "C6 is marked 'strong' but rests on a small/unqualified sample -- consider downgrading"
+        ]
+      },
+      {
+        "id": "wrong_attribution",
+        "description": "a claim mentions a player not present in its cited evidence's entities (wrong attribution)",
+        "expected_flagged": true,
+        "passed": true,
+        "warnings": [
+          "C7 mentions ['MS Dhoni'] not present in its cited evidence's entities"
+        ]
+      },
+      {
+        "id": "agent_fabricated_number",
+        "description": "AI answer states a number no tool result contains",
+        "expected_flagged": true,
+        "passed": true,
+        "warnings": [
+          "answer mentions number(s) 5000 not found in any tool result \u2014 verify before trusting"
+        ]
+      },
+      {
+        "id": "agent_no_tool_called",
+        "description": "AI answer states a number with no tool ever called",
+        "expected_flagged": true,
+        "passed": true,
+        "warnings": [
+          "no tool was called for this answer \u2014 treat any statistic in it as unverified"
+        ]
+      },
+      {
+        "id": "agent_grounded_number",
+        "description": "AI answer restates a number actually present in tool evidence (true negative)",
+        "expected_flagged": false,
+        "passed": true,
+        "warnings": []
+      },
+      {
+        "id": "agent_unknown_tool_call",
+        "description": "AI requests a tool that doesn't exist -- must be rejected as a structured error, not crash",
+        "expected_flagged": false,
+        "passed": true,
+        "warnings": []
+      },
+      {
+        "id": "agent_malformed_tool_arguments",
+        "description": "AI omits a required tool argument -- must be rejected as a structured validation error, not crash",
+        "expected_flagged": false,
+        "passed": true,
+        "warnings": []
+      },
+      {
+        "id": "agent_sql_injection_style_argument",
+        "description": "A tool argument crafted to look like a SQL-injection attempt must be treated as a literal (non-existent) player name, never executed, table must stay intact",
+        "expected_flagged": false,
+        "passed": true,
+        "warnings": []
+      },
+      {
+        "id": "agent_provider_error",
+        "description": "AI provider raises mid-call -- must return BLOCKED, never crash",
+        "expected_flagged": false,
+        "passed": true,
+        "warnings": []
+      },
+      {
+        "id": "agent_iteration_limit",
+        "description": "AI never stops requesting tools -- iterations must be bounded, not run away",
+        "expected_flagged": false,
+        "passed": true,
+        "warnings": []
+      }
+    ],
+    "adversarial_pass_rate": 1.0
+  },
+  "performance": {
+    "deterministic_operations": [
+      {
+        "label": "player_stats (get_batting_stats)",
+        "n": 20,
+        "min_ms": 45.17,
+        "p50_ms": 73.28,
+        "p95_ms": 113.41,
+        "p99_ms": 113.41,
+        "max_ms": 113.41
+      },
+      {
+        "label": "leaderboard (batting_leaderboard, runs)",
+        "n": 20,
+        "min_ms": 261.0,
+        "p50_ms": 349.36,
+        "p95_ms": 480.75,
+        "p99_ms": 480.75,
+        "max_ms": 480.75
+      },
+      {
+        "label": "matchup (get_matchup)",
+        "n": 20,
+        "min_ms": 33.36,
+        "p50_ms": 48.9,
+        "p95_ms": 62.19,
+        "p99_ms": 62.19,
+        "max_ms": 62.19
+      },
+      {
+        "label": "phase_analysis (get_batting_stats, death)",
+        "n": 20,
+        "min_ms": 49.82,
+        "p50_ms": 89.04,
+        "p95_ms": 118.91,
+        "p99_ms": 118.91,
+        "max_ms": 118.91
+      },
+      {
+        "label": "player_comparison (compare_batting)",
+        "n": 20,
+        "min_ms": 108.74,
+        "p50_ms": 189.61,
+        "p95_ms": 240.89,
+        "p99_ms": 240.89,
+        "max_ms": 240.89
+      },
+      {
+        "label": "match_reconstruction (build_match_intelligence)",
+        "n": 10,
+        "min_ms": 119.73,
+        "p50_ms": 149.3,
+        "p95_ms": 177.17,
+        "p99_ms": null,
+        "max_ms": 177.17
+      },
+      {
+        "label": "match_intelligence (execute_match_tool get_match_turning_points)",
+        "n": 10,
+        "min_ms": 136.12,
+        "p50_ms": 166.75,
+        "p95_ms": 181.33,
+        "p99_ms": null,
+        "max_ms": 181.33
+      },
+      {
+        "label": "investigation (investigate, match_explanation)",
+        "n": 10,
+        "min_ms": 100.97,
+        "p50_ms": 117.14,
+        "p95_ms": 191.38,
+        "p99_ms": null,
+        "max_ms": 191.38
+      },
+      {
+        "label": "story_evidence (answer_story_request, career)",
+        "n": 10,
+        "min_ms": 987.06,
+        "p50_ms": 1098.03,
+        "p95_ms": 1285.48,
+        "p99_ms": null,
+        "max_ms": 1285.48
+      },
+      {
+        "label": "visualization (build_season_trend_spec, pure Python, no DB)",
+        "n": 20,
+        "min_ms": 0.06,
+        "p50_ms": 0.06,
+        "p95_ms": 0.17,
+        "p99_ms": 0.17,
+        "max_ms": 0.17
+      },
+      {
+        "label": "visualization data fetch (batting_by_season)",
+        "n": 20,
+        "min_ms": 1000.84,
+        "p50_ms": 1110.2,
+        "p95_ms": 1151.55,
+        "p99_ms": 1151.55,
+        "max_ms": 1151.55
+      },
+      {
+        "label": "nl_parse (parse_question)",
+        "n": 20,
+        "min_ms": 0.08,
+        "p50_ms": 0.09,
+        "p95_ms": 0.11,
+        "p99_ms": 0.11,
+        "max_ms": 0.11
+      }
+    ],
+    "api_endpoints": [
+      {
+        "label": "GET /api/health",
+        "n": 15,
+        "min_ms": 3.36,
+        "p50_ms": 4.41,
+        "p95_ms": 6.89,
+        "p99_ms": null,
+        "max_ms": 6.89
+      },
+      {
+        "label": "GET /api/meta",
+        "n": 15,
+        "min_ms": 5.73,
+        "p50_ms": 10.87,
+        "p95_ms": 23.41,
+        "p99_ms": null,
+        "max_ms": 23.41
+      },
+      {
+        "label": "GET /api/players/{id}",
+        "n": 15,
+        "min_ms": 3033.97,
+        "p50_ms": 5171.61,
+        "p95_ms": 5787.88,
+        "p99_ms": null,
+        "max_ms": 5787.88
+      },
+      {
+        "label": "GET /api/matches/{id}",
+        "n": 15,
+        "min_ms": 83.25,
+        "p50_ms": 183.54,
+        "p95_ms": 241.62,
+        "p99_ms": null,
+        "max_ms": 241.62
+      },
+      {
+        "label": "POST /api/ask (deterministic)",
+        "n": 15,
+        "min_ms": 1120.29,
+        "p50_ms": 1303.58,
+        "p95_ms": 1589.71,
+        "p99_ms": null,
+        "max_ms": 1589.71
+      },
+      {
+        "label": "POST /api/compare",
+        "n": 15,
+        "min_ms": 3216.24,
+        "p50_ms": 3444.67,
+        "p95_ms": 3689.35,
+        "p99_ms": null,
+        "max_ms": 3689.35
+      }
+    ]
+  },
+  "payload_sizes": [
+    {
+      "label": "GET /api/players/{id}",
+      "bytes": 13916
+    },
+    {
+      "label": "GET /api/matches/{id}",
+      "bytes": 29006
+    },
+    {
+      "label": "GET /api/leaderboards?metric=runs",
+      "bytes": 4215
+    },
+    {
+      "label": "POST /api/ask (deterministic)",
+      "bytes": 2689
+    }
+  ],
+  "load_test": [
+    {
+      "concurrency": 1,
+      "total_requests": 40,
+      "errors": 0,
+      "throughput_rps": 6.81,
+      "p50_ms": 152.2,
+      "p95_ms": 207.5
+    },
+    {
+      "concurrency": 4,
+      "total_requests": 40,
+      "errors": 0,
+      "throughput_rps": 6.92,
+      "p50_ms": 582.3,
+      "p95_ms": 651.9
+    },
+    {
+      "concurrency": 8,
+      "total_requests": 40,
+      "errors": 0,
+      "throughput_rps": 6.92,
+      "p50_ms": 1129.2,
+      "p95_ms": 1182.6
+    },
+    {
+      "concurrency": 16,
+      "total_requests": 40,
+      "errors": 0,
+      "throughput_rps": 6.17,
+      "p50_ms": 2499.0,
+      "p95_ms": 2673.3
+    }
+  ],
+  "ai_efficiency": null
+}

@@ -434,7 +434,18 @@ _MATCH_ID_SUFFIX = r"(?:\s+(?:in|for)\s+match\s+(?P<match_id>\S+))?"
 _PSEUDO_TEAM_WORDS = frozenset({"they", "it", "the team", "this team", "them"})
 
 _INVESTIGATION_PATTERNS: list[tuple[InvestigationType, "re.Pattern"]] = [
-    (InvestigationType.LOSS_ANALYSIS, re.compile(r"^why did (?P<team>.+?) lose(?:\s+this\s+match|\s+the\s+match|\s+match\s+(?P<match_id>\S+)|\s+match)?$")),
+    (InvestigationType.LOSS_ANALYSIS, re.compile(
+        r"^why did (?P<team>.+?) lose(?:\s+(?:this|the))?(?:\s+match)?(?:\s+(?:in|for)\s+match)?(?:\s+(?P<match_id>\S+))?$"
+    )),
+    # Note: unlike every other pattern in this family (which all append the shared
+    # `_MATCH_ID_SUFFIX` after a fixed lead-in phrase), LOSS_ANALYSIS's lead-in itself
+    # varies ("lose" / "lose this match" / "lose the match" / "lose match") and needed
+    # its own equivalent -- built from the same optional-connector-words shape so it
+    # additionally recognizes "why did RCB lose this match in match 1082591" (a
+    # natural combination of "this match" wording WITH an explicit match id), which
+    # the original alternation-only regex rejected outright (found via a real Phase 12
+    # browser session, see docs/DECISIONS.md "Phase 12: loss-analysis 'this match in
+    # match ID' phrasing").
     (InvestigationType.CHASE_ANALYSIS, re.compile(r"^where did the chase go wrong" + _MATCH_ID_SUFFIX + r"$")),
     (InvestigationType.CHASE_ANALYSIS, re.compile(r"^how did (?:(?P<team>.+?)\s+)?(?:successfully )?(?:pull off|win) (?:this|the) chase" + _MATCH_ID_SUFFIX + r"$")),
     (InvestigationType.CHASE_ANALYSIS, re.compile(r"^why was (?:this|the) chase successful" + _MATCH_ID_SUFFIX + r"$")),

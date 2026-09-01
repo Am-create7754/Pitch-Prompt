@@ -9,7 +9,7 @@ See docs/DECISIONS.md "Phase 7: anthropic SDK is an optional dependency."
 
 from __future__ import annotations
 
-from ipl_intelligence.ai.provider import ProviderMessage, ProviderResponse, ToolCallRequest, ToolSchema
+from ipl_intelligence.ai.provider import ProviderMessage, ProviderResponse, TokenUsage, ToolCallRequest, ToolSchema
 
 
 class AnthropicProvider:
@@ -73,4 +73,20 @@ def _from_anthropic_response(response) -> ProviderResponse:
             text_parts.append(block.text)
         elif block.type == "tool_use":
             tool_calls.append(ToolCallRequest(id=block.id, name=block.name, arguments=dict(block.input or {})))
-    return ProviderResponse(text="\n".join(text_parts) if text_parts else None, tool_calls=tuple(tool_calls))
+    return ProviderResponse(
+        text="\n".join(text_parts) if text_parts else None, tool_calls=tuple(tool_calls), usage=_extract_usage(response)
+    )
+
+
+def _extract_usage(response) -> TokenUsage | None:
+    """Defensive, same reasoning as `openai_provider._extract_usage`: `response.usage`
+    has been a stable `input_tokens`/`output_tokens` shape across SDK versions, but a
+    token-count miss must never break a real answer."""
+    raw = getattr(response, "usage", None)
+    if raw is None:
+        return None
+    input_tokens = getattr(raw, "input_tokens", None)
+    output_tokens = getattr(raw, "output_tokens", None)
+    if input_tokens is None or output_tokens is None:
+        return None
+    return TokenUsage(input_tokens=input_tokens, output_tokens=output_tokens)

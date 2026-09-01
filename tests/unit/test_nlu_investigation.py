@@ -36,6 +36,20 @@ def test_why_did_team_lose_this_match_no_match_id():
     assert req.match_id is None
 
 
+def test_why_did_team_lose_this_match_combined_with_an_explicit_match_id():
+    """Phase 12 regression: found via a real browser session -- "this match" wording
+    combined with an explicit "in match ID" suffix (a natural way to ask the question
+    while also naming the match) used to fall through to UNSUPPORTED entirely, since
+    the original regex only recognized "this match" OR "match ID" as mutually
+    exclusive alternatives, never combined. See docs/DECISIONS.md "Phase 12"."""
+    result = parse("Why did RCB lose this match in match 1082591?", None)
+    assert result.status == ParseStatus.PARSED
+    req = result.investigation_request
+    assert req.investigation_type == InvestigationType.LOSS_ANALYSIS
+    assert req.team_focus == "rcb"
+    assert req.match_id == "1082591"
+
+
 def test_why_did_they_lose_pseudo_team_is_none():
     """"they" is a pronoun, not a real team reference -- must not be captured as
     team_focus, relying on the agent's session context instead."""

@@ -1498,3 +1498,247 @@ correctly with no information loss; ellipsis truncation is a reasonable fallback
 only for cases automargin genuinely can't handle, which this isn't).
 **Status**: active (fixed) -- verified via a live browser screenshot showing every
 player name fully readable before/after.
+
+## 2026-09-01 — Phase 12: leaderboard qualification silently disabled for every real caller
+
+**Decision**: `query_engine.registry._qualification_for` now returns `None` (not the
+concrete `NO_QUALIFICATION` object) when a `LEADERBOARD` question has no explicit
+"minimum N balls/wickets" override.
+**Context / why**: Found by Phase 12's benchmark suite, category `insufficient_sample`
+(`src/ipl_intelligence/benchmarks/cases.py::expect_qualification_enforced`), which
+checks that a rate-based leaderboard never returns an entry below its metric's default
+qualification threshold. It failed: a plain "highest strike rate" question (no explicit
+qualification phrase) returned **KT Maphaka at 400.0 strike rate off 2 balls faced**,
+ranked #1 -- ahead of every real high-volume batter -- a direct violation of
+`CLAUDE.md` rule 12 ("never present a leaderboard-style claim without checking it
+against the configured minimum sample size"). Root cause: `batting_leaderboard`/
+`bowling_leaderboard` (`analytics/batting.py`, `analytics/bowling.py`) each have their
+own correct fallback -- `if qualification is None: qualification =
+DEFAULT_QUALIFICATIONS.get(metric, NO_QUALIFICATION)` -- but `registry._handle_leaderboard`
+always passed a *concrete* `Qualification` object (`NO_QUALIFICATION` itself, an
+all-`None`-fields instance, when no override was given), which is not `None` and so
+silently defeated that fallback for every LEADERBOARD question reaching the query
+engine -- i.e. every real caller (CLI, API, agent). Confirmed the bug was purely at the
+registry layer: calling `batting_leaderboard("strike_rate", connection=con)` directly
+(bypassing the registry) already produced the correct, qualified top-10 the whole time
+-- every existing test either called the analytics function directly or supplied an
+explicit `min_sample_size`, which is why this went undetected until a benchmark
+exercised the plain "no override" path specifically.
+**Fix**: `_qualification_for` returns `None` for the no-override case; only builds a
+concrete `Qualification` when `query.min_sample_size` is actually set. One existing
+unit test (`test_query_engine_registry.py`) had been asserting the OLD (buggy) return
+value (`is NO_QUALIFICATION`) and was updated to assert the correct one (`is None`),
+with a docstring explaining why. A new golden regression test
+(`test_default_strike_rate_leaderboard_is_qualified_even_without_an_explicit_minimum`)
+pins the fixed end-to-end behavior against the real dataset.
+**Alternatives considered**: Changing `batting_leaderboard`'s own fallback to treat
+`NO_QUALIFICATION` the same as `None` (rejected -- `NO_QUALIFICATION` is also a valid,
+intentional caller choice elsewhere, e.g. an explicit "unqualified" leaderboard
+request; conflating the two would remove that capability rather than just fixing the
+registry's accidental use of it).
+**Status**: active (fixed) -- verified directly (before/after query_engine output
+comparison) and via the new regression test; full Phase 0-11 suite re-run clean
+(787 passed, 1 skipped, up from the 786-passed baseline).
+
+## 2026-09-01 — Phase 12: a player's initial "A" was stripped as the English article
+
+**Decision**: `nlu.slots._FILLER_TOKENS` no longer includes `"a"`/`"an"`.
+**Context / why**: Found by the same Phase 12 benchmark run -- two `player_bowling`
+cases for a real player ("A Mishra") failed with a spurious `AMBIGUOUS_PLAYER` result
+(4 candidates: MD/A/SS/T Mishra) despite the question naming the player's *exact*,
+correctly-disambiguating Cricsheet display name. Root cause: `strip_fillers` (applied
+to every entity span `nlu/rules.py` extracts) treated a leading "a" as the English
+article and removed it, reducing "A Mishra" to a bare "mishra" *before* entity
+resolution ever ran -- `resolution.resolve_player`'s own exact-match-first logic is
+correct, but by the time it saw the text, the disambiguating initial was already gone.
+This dataset has 28 real players with the single-letter initial "A" (e.g. "A Kumble",
+"A Mishra", "A Nehra", "A Symonds", "A Flintoff") -- for any of them sharing a surname
+with another player, this bug silently manufactured a false ambiguity out of an
+unambiguous name; for a unique surname it was harmless by coincidence (the surname
+alone still resolved correctly), which is why it went unnoticed until specifically
+benchmarked.
+**Fix**: Removed `"a"`/`"an"` from `_FILLER_TOKENS`. Checked every real call site of
+`strip_fillers` (`rules.py`) first -- each is applied to an already-isolated entity/
+metric span (never a full sentence), and no phrasing in `tests/unit/test_nlu_rules.py`
+relies on stripping a literal leading/trailing "a"/"an" from such a span, so this is
+safe. Added `test_single_letter_initial_a_is_not_stripped_as_the_article` (unit) and
+`test_single_letter_initial_a_player_resolves_unambiguously` (golden, real dataset --
+confirms "A Kumble" resolves to exactly 45 wickets / 42 matches, not an ambiguity).
+**Status**: active (fixed) -- full Phase 0-11 suite re-run clean (789 passed, 1
+skipped).
+
+## 2026-09-01 — Phase 12: profiled N+1 season-loop bottleneck in Player Explorer/Ask/Compare -- documented, not rewritten
+
+**Decision**: `analytics.comparisons.batting_by_season`/`bowling_by_season` are a
+confirmed, real performance bottleneck (profiled, not guessed) -- but this phase
+deliberately does NOT rewrite them, and instead records the finding and a proposed
+fix here for a future pass.
+**Context / measured impact**: Phase 12's deterministic-operation benchmark
+(`benchmarks/performance.py`) measured `batting_by_season(kohli_id)` at **p50 ≈
+948ms-1225ms** for one player's full career (~19 seasons) -- by far the slowest
+deterministic operation measured, next to which `build_season_trend_spec` itself
+(pure Python chart-spec construction over that same data) takes **0.2ms**. The
+real-server API-latency benchmark then traced this cost into three separate
+user-facing endpoints that each call it: `GET /api/players/{id}` (**p50 ≈ 4.4
+seconds**), `POST /api/compare` (**p50 ≈ 3.1 seconds**, calling it for both
+players), and even `POST /api/ask` for a plain single-player question like "V
+Kohli stats" (**p50 ≈ 988ms**, via `routers/ask.py`'s `_simple_visualizations`
+building a season-trend chart). A ~4.4-5.2-second Player Explorer page load is a
+real, material product-quality defect, corroborated across three separate `--full`
+benchmark runs on this machine: the two least-contended runs measured `GET /api/
+players/{id}` p50 at 4.4s and 5.2s and `POST /api/compare` p50 at 3.1s and 3.4s
+respectively (`reports/benchmark_report.md` holds the latest); one run executed
+under heavy concurrent CPU load (a simultaneous `pytest` run plus the benchmark's
+own load-test section) measured the same two endpoints far higher still (9.0s /
+5.4s) -- consistent with the same bottleneck, just amplified by contention, not a
+different problem.
+**Root cause**: `batting_by_season` calls `get_batting_stats` once PER SEASON
+(`{season: get_batting_stats(replace(base_filters, player_id=player_id, season=season),
+connection=con) for season in season_list}`) -- a classic N+1 pattern, and each
+`get_batting_stats` call itself issues 2 separate DuckDB queries
+(`list_batting_innings` plus a standalone dot-balls query). For a ~19-season career
+that's up to ~38 sequential round-trips. `batting_leaderboard` avoids exactly this
+class of problem with a single grouped aggregate query (see its own docstring,
+"Phase 3 leaderboard performance design") -- `batting_by_season` predates that lesson
+being applied to the per-season case.
+**Why not fixed now**: A correct fix means adapting `batting_leaderboard`'s proven
+grouped-query pattern (`involved` UNION `batter_id`/`non_striker_id`, the `dismissed`/
+`ranked`/`top_score_status`/`dot_balls_agg` CTEs) into a variant grouped by
+**season** for one fixed player, instead of grouped by **player**. That SQL directly
+implements cricket-correctness-sensitive logic this project holds to a very high bar
+(`CLAUDE.md` rule 4 -- the non-striker-dismissal edge case from Phase 3's own
+`docs/DECISIONS.md` entry lives in exactly this code path). Getting a rewrite of it
+exactly right, with full validation against the real dataset across many real
+careers, is a real (not small) undertaking on its own -- rushing it inside an already
+large Phase 12 pass, under CLAUDE.md's explicit "measure before optimizing... do not
+perform speculative large refactors" and "smallest necessary fix" guidance, was
+judged a worse trade than shipping a well-documented, precisely root-caused, ready-
+to-implement finding.
+**Proposed fix** (for a future phase): a new `batting_by_season_bulk`/
+`bowling_by_season_bulk` grouped-by-`(season_start_year)` query mirroring
+`batting_leaderboard`'s CTE structure exactly, validated by cross-checking its output
+against the existing (slow but correct) per-season loop for a representative sample
+of real players spanning short and long careers, before replacing the loop.
+**Status**: active (profiled, not fixed) -- see the final Phase 12 report's
+"Remaining limitations" for the same numbers; `benchmarks/performance.py` will
+re-measure this the moment a fix lands, so the before/after comparison is already
+wired up and ready.
+
+## 2026-09-01 — Phase 12: token-usage plumbing added to the provider abstraction
+
+**Decision**: `ai.provider.ProviderResponse` gained an optional `usage: TokenUsage |
+None` field (`TokenUsage(input_tokens, output_tokens)`), populated defensively (never
+raising) by both `OpenAIProvider`/`AnthropicProvider` from their SDK responses'
+`usage` object when present. `ai.model.AgentResponse` and `api.models.AskMetadata`
+now also carry `model_calls`/`input_tokens`/`output_tokens`, summed across a turn's
+AI-route calls.
+**Context / why**: Phase 12 requirement 8 ("OpenAI efficiency: measure ... input
+tokens, output tokens ... where available") had no data source to measure at all --
+the provider abstraction never captured token usage. This is purely additive
+observability (no existing behavior changed) and directly unblocks
+`benchmarks/__main__.py --ai`'s optional live-sample measurement.
+**Status**: active -- `input_tokens`/`output_tokens` are `None` (not a fabricated
+`0`) whenever a provider's SDK response doesn't report usage (always true for
+`FakeProvider`, used by every existing automated test) or when no live AI call was
+actually made this run.
+
+## 2026-09-01 — Phase 12: bounded every free-text API request field
+
+**Decision**: Every free-text field in `api/models.py` request bodies (`CompareRequest.
+players`, `.season`, `.venue`, `.opponent_team`; `MatchupRequest.batter`/`.bowler`/
+`.season`; `InvestigationRequestBody.team_focus`) and the equivalent GET query
+parameters (`leaderboards.metric`/`.season`, `matches.../investigate`'s `team_focus`)
+now carry an explicit `max_length` bound (200 chars for entity names, 20 for season
+strings, 40 for a metric name) via a shared `_EntityText`/`_SeasonText` type alias.
+**Context / why**: Phase 12 security review (`CLAUDE.md`/this phase's requirement 16,
+"bounded input sizes"). `/api/*/search`'s `q` query parameter already had this
+discipline (`Query(min_length=1, max_length=60)`) since Phase 11, but several POST
+body fields and two GET query parameters added afterward did not -- a request could
+carry an arbitrarily large string into entity resolution's exact/substring name
+matching. The practical blast radius is modest (resolution just fails the comparison
+quickly against ~964 real player rows, no catastrophic-backtracking regex involved),
+but there is no legitimate reason a player/team/venue/season string should ever need
+to exceed these bounds, so this closes the gap for defense-in-depth rather than
+because a real exploit was demonstrated.
+**Status**: active (fixed) -- `tests/unit/test_api_compare.py`, `test_api_matches.py`,
+`test_api_leaderboards.py` re-run clean against the real dataset after the change.
+
+## 2026-09-01 — Phase 12: measured, not fixed -- concurrency ceiling from the Phase 11 DB lock
+
+**Decision**: The Phase 11 `asyncio.Lock()` request-serialization fix
+(`docs/DECISIONS.md` "Phase 11: shared DuckDB connection needs a request lock")
+stays as-is. Its throughput ceiling is documented as the honest safe operating range
+for this v1 architecture, not treated as a Phase 12 regression to fix.
+**Context / measured impact**: `benchmarks/load.py`'s concurrency test
+(`GET /api/matches/{id}`, 40 requests per level) measured:
+
+| Concurrency | Throughput (req/s) | p50 latency | p95 latency |
+|---|---|---|---|
+| 1 | 6.81 | 152ms | 208ms |
+| 4 | 6.92 | 582ms | 652ms |
+| 8 | 6.92 | 1,129ms | 1,183ms |
+| 16 | 6.17 | 2,499ms | 2,673ms |
+
+(figures from the final, cleanest -- least system-contended -- `--full` run;
+`reports/benchmark_report.md` is the reproducible source. An earlier, more
+contended run measured a lower ~3.7-4.0 req/s ceiling with the same flat-throughput/
+linear-latency shape -- the absolute numbers vary with machine load, the *pattern*
+does not.)
+
+Zero errors at every level (the concurrency-safety fix itself holds correctly under
+load -- no corrupted reads, no spurious `not_found`, matching
+`test_api_matches.py::test_concurrent_requests_never_return_a_spurious_not_found`).
+But throughput stays essentially flat regardless of concurrency, while
+latency grows linearly with it -- the exact signature of full request serialization:
+every request queues behind the global lock and effectively runs one at a time, so
+adding concurrent clients only adds queueing delay, never additional throughput.
+**Why not fixed**: A real throughput improvement requires either a small pool of
+independent read-only DuckDB connections (DuckDB supports concurrent readers across
+separate connections to the same file; Phase 11's bug was specifically about
+concurrent *query execution on one shared connection object* from different threads,
+not about the database file disallowing concurrent readers) or a different
+concurrency model entirely. Either is a genuine architectural change, not a
+one-line fix, and CLAUDE.md rule 7 / this phase's "do not introduce ... complex
+caching unless measurements prove necessary; prefer simple architectural
+improvements" counsels against rushing a connection-pooling rewrite in the same pass
+that already carries the two correctness fixes above -- especially since this
+project's own Phase 11 history (`docs/DECISIONS.md` "Phase 11") shows a first,
+plausible-looking concurrency fix attempt failing against a real server despite
+passing a naive test; a pooling change deserves the same rigor, not less.
+**Status**: measured, not fixed -- flagged as the top candidate for a future
+performance phase, with the exact reproduction command
+(`python -m ipl_intelligence.benchmarks --full`) and this table as its starting
+baseline. For a single local user (this product's actual v1 scope -- see
+`docs/DECISIONS.md` "Scope boundary"), ~4-7 req/s with sub-second latency at
+concurrency 1 is a genuinely acceptable operating range; it is not, and does not
+claim to be, enterprise scale.
+
+## 2026-09-01 — Phase 12: loss-analysis "this match in match ID" phrasing
+
+**Decision**: `nlu.rules._INVESTIGATION_PATTERNS`'s `LOSS_ANALYSIS` regex was
+rewritten from a single alternation ("this match" OR "the match" OR "match ID" OR
+bare "match", mutually exclusive) to a chain of independent optional connector
+groups, so "this match"/"the match" phrasing and an explicit "in match ID" suffix can
+both be present in the same question.
+**Context / why**: Found live, via a real browser session against the running
+product (not a synthetic test) -- "Why did RCB lose this match in match 1082591?"
+returned `BLOCKED` / "causal match explanations are not implemented," even though
+this repository's Phase 9 investigation engine has fully implemented loss analysis
+for years, and even though the home page's own example prompt is "Why did RCB lose
+this match?" (a user naturally extending that exact example with an explicit match
+id hits precisely this gap). Root cause: the original regex's four alternatives after
+"lose" were mutually exclusive (`(?:\s+this\s+match|\s+the\s+match|\s+match\s+
+(?P<match_id>\S+)|\s+match)?`) -- "this match" could never be followed by an id at
+all, unlike every OTHER pattern in this same family, which all correctly compose a
+lead-in phrase with the shared, independently-optional `_MATCH_ID_SUFFIX`.
+**Fix**: `^why did (?P<team>.+?) lose(?:\s+(?:this|the))?(?:\s+match)?(?:\s+(?:in|for)\s+match)?(?:\s+(?P<match_id>\S+))?$`
+-- each connector word is now its own independently-optional group, so "lose",
+"lose this match", "lose match", "lose match ID" (bare, preserving the original
+working phrasing), and "lose this match in match ID" (the new, previously-broken
+case) are all recognized, with `match_id` captured exactly once regardless of which
+path led to it. Verified it does NOT introduce false positives: "why did India lose
+the world cup" (not a real match reference) still correctly falls through to
+UNSUPPORTED, since `world cup` can't satisfy the trailing single-token `\S+` id
+group. New regression test:
+`test_nlu_investigation.py::test_why_did_team_lose_this_match_combined_with_an_explicit_match_id`.
+**Status**: active (fixed) -- full suite re-run clean.

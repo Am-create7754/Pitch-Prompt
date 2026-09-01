@@ -7,7 +7,9 @@ request-flow diagram.
 from __future__ import annotations
 
 import asyncio
+import logging
 import os
+import time
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -18,6 +20,15 @@ from fastapi.middleware.cors import CORSMiddleware
 from ipl_intelligence.ai.agent import create_agent
 from ipl_intelligence.api.errors import register_exception_handlers
 from ipl_intelligence.api.routers import ask, compare, health, leaderboards, matches, players
+
+logger = logging.getLogger("ipl_intelligence.api")
+"""Phase 12 observability (requirement 20): one structured line per request --
+method, path, status, duration. Deliberately never logs a request body, a header, a
+question's text, an AI prompt, or any secret -- see `_log_requests` below. Configure
+verbosity/handlers the normal Python `logging` way (e.g. `logging.basicConfig` before
+`uvicorn` starts, or `--log-config`); this module only calls `logger.info`/`.warning`,
+it never configures handlers itself, so it never fights an operator's own logging
+setup."""
 
 DEFAULT_PROCESSED_DIR = Path("data/processed")
 _DEFAULT_ALLOWED_ORIGINS = ["http://localhost:5173", "http://127.0.0.1:5173"]
@@ -85,6 +96,28 @@ def create_app() -> FastAPI:
             return await call_next(request)
         async with db_lock:
             return await call_next(request)
+
+    @app.middleware("http")
+    async def _log_requests(request: Request, call_next):
+        """One structured log line per request: method, path, status, duration_ms.
+        Never the query string, body, headers, or any response content -- a
+        question's text/AI answer/tool arguments never reach the log (Phase 12
+        requirement 20: "never log ... unnecessary full prompts, hidden reasoning").
+        Per-request AI-vs-deterministic routing detail is already exposed in the
+        response body itself (`AskMetadata.route`/`.ai_used`, Phase 11) rather than
+        duplicated here -- this stays a lightweight access log, not a second copy of
+        the API contract."""
+        start = time.monotonic()
+        try:
+            response = await call_next(request)
+        except Exception:
+            duration_ms = (time.monotonic() - start) * 1000
+            logger.exception("request failed method=%s path=%s duration_ms=%.1f", request.method, request.url.path, duration_ms)
+            raise
+        duration_ms = (time.monotonic() - start) * 1000
+        level = logging.WARNING if response.status_code >= 500 else logging.INFO
+        logger.log(level, "method=%s path=%s status=%d duration_ms=%.1f", request.method, request.url.path, response.status_code, duration_ms)
+        return response
 
     app.include_router(health.router, prefix="/api", tags=["meta"])
     app.include_router(ask.router, prefix="/api", tags=["ask"])

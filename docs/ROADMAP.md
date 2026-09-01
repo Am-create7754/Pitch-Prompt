@@ -14,7 +14,16 @@ phase's scope to include later-phase work "while you're in there" (`CLAUDE.md` r
 > React + Vite frontend under `frontend/`) — scoped more broadly than this section
 > anticipated (evidence/proof UI, comparison lab, match/player explorers, session
 > context, visualization adapters) and building on Phases 5-10's actual (renumbered)
-> outputs rather than only Phase 6/7 as originally planned below.
+> outputs rather than only Phase 6/7 as originally planned below. This repository's
+> actual Phase 12, "Benchmarking, Optimization, Reliability, Security Hardening &
+> Production Readiness — IPL Intelligence v1.0," has no equivalent section below at
+> all — this document's plan ends at Phase 10's "replay, visualization, optimization
+> and production hardening," which folded benchmarking/hardening into the same phase
+> as new features; the actual project instead gave it a dedicated, hardening-only
+> final phase after Phase 11's product was built, adding
+> `src/ipl_intelligence/benchmarks/` (a reproducible correctness/grounding/routing/
+> performance/load benchmark suite, `python -m ipl_intelligence.benchmarks`) and
+> fixing two real bugs the suite found (see `docs/DECISIONS.md` "Phase 12").
 
 ---
 

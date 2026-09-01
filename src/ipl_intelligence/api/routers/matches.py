@@ -70,7 +70,7 @@ def investigate_match(
 @router.get("/matches/{match_id}/investigate", response_model=InvestigationResponse)
 def investigate_match_get(
     match_id: str, investigation_type: InvestigationType = InvestigationType.MATCH_EXPLANATION,
-    team_focus: str | None = None, connection: duckdb.DuckDBPyConnection = Depends(get_connection),
+    team_focus: str | None = Query(default=None, max_length=200), connection: duckdb.DuckDBPyConnection = Depends(get_connection),
 ) -> InvestigationResponse:
     result = investigate(match_id, investigation_type, connection, team_focus_text=team_focus)
     mi = build_match_intelligence(match_id, connection=connection)

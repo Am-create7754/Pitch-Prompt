@@ -100,9 +100,21 @@ _FILLER_TOKENS = frozenset(
     {
         "how", "did", "does", "has", "do", "is", "was",
         "perform", "performed", "performs", "performance",
-        "record", "stats", "career", "the", "a", "an", "of", "for", "in", "at",
+        "record", "stats", "career", "the", "of", "for", "in", "at",
     }
 )
+"""Deliberately excludes "a"/"an" (Phase 12 fix -- see docs/DECISIONS.md "Phase 12"):
+every real Cricsheet player uses a single- or multi-letter first-initial + surname
+display name, and 28 real IPL players in this dataset have the initial "A" (e.g. "A
+Kumble", "A Mishra", "A Nehra") -- stripping a leading "a" as the English article
+silently reduced every one of them to a bare surname, spuriously turning an
+unambiguous, correctly-disambiguated name (Cricsheet's own initial+surname
+convention exists precisely to disambiguate same-surname players) into a false
+AMBIGUOUS_PLAYER result whenever that surname is shared. No real supported phrasing
+in `tests/unit/test_nlu_rules.py` relies on stripping a literal leading/trailing "a"/
+"an" from an extracted name/team/metric span -- `strip_fillers` is only ever applied
+to an already-isolated entity span (see its call sites in `rules.py`), never a full
+sentence, so this is safe to drop."""
 
 
 def strip_fillers(text: str) -> str:

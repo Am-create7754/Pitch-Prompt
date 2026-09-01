@@ -47,6 +47,14 @@ class AgentResponse(BaseModel):
     """Number of AI reasoning/tool rounds actually used (0 for DETERMINISTIC/CONTEXT/
     BLOCKED routes)."""
     duration_seconds: float = 0.0
+    model_calls: int = 0
+    """Number of `provider.complete()` invocations actually made (0 for
+    DETERMINISTIC/CONTEXT/BLOCKED routes; Phase 12 OpenAI-efficiency measurement)."""
+    input_tokens: int | None = None
+    output_tokens: int | None = None
+    """Summed across every `model_calls` this turn -- `None` when the provider (e.g.
+    `FakeProvider`, or a real call whose SDK response didn't report usage) never
+    supplied token counts, not a fabricated `0`."""
     investigation: InvestigationResult | None = None
     """Set only when this question was answered via Phase 9's investigation engine
     (deterministic template or the AI-assisted `investigate` tool) -- the full

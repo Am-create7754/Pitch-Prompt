@@ -11,9 +11,17 @@ combine more than one existing model (e.g. a story plus its resolved chart specs
 from __future__ import annotations
 
 from enum import Enum
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, StringConstraints, field_validator
+
+_EntityText = Annotated[str, StringConstraints(min_length=1, max_length=200)]
+"""Free-text entity reference (player/team/venue name as typed by a user) -- bounded
+so a request body can't carry an arbitrarily large string into entity resolution
+(Phase 12 security review: "bounded input sizes"). 200 chars is generously above any
+real player/team/venue name; `/api/*/search`'s `q` query param already had this same
+discipline (`Query(min_length=1, max_length=60)`) -- this brings POST bodies in line."""
+_SeasonText = Annotated[str, StringConstraints(max_length=20)]
 
 from ipl_intelligence.analytics.models import BattingStats, BowlingStats, Matchup
 from ipl_intelligence.investigation.models import InvestigationResult, InvestigationType
@@ -83,6 +91,13 @@ class AskMetadata(BaseModel):
     ai_used: bool
     """True only for `route == "ai"` -- distinguishes "AI was allowed" from "AI was
     actually needed/called" (this phase's requirement 39)."""
+    model_calls: int = 0
+    input_tokens: int | None = None
+    output_tokens: int | None = None
+    """Phase 12: OpenAI/Anthropic token usage for this turn, when the provider's SDK
+    response reported it -- `None`, not `0`, when unavailable (e.g. deterministic
+    routes, or `FakeProvider`). Debug-only in spirit (never chain-of-thought/prompt
+    text), always cheap to include."""
 
 
 class AskResponse(BaseModel):
@@ -103,20 +118,20 @@ class AskResponse(BaseModel):
 
 
 class CompareRequest(BaseModel):
-    players: list[str] = Field(min_length=2, max_length=2, description="Two player names, as typed by the user.")
+    players: list[_EntityText] = Field(min_length=2, max_length=2, description="Two player names, as typed by the user.")
     role: Literal["batting", "bowling"] = "batting"
-    season: str | None = None
+    season: _SeasonText | None = None
     phase: Literal["powerplay", "middle", "death"] | None = None
-    venue: str | None = None
-    opponent_team: str | None = None
+    venue: _EntityText | None = None
+    opponent_team: _EntityText | None = None
     depth: AnswerDepth = AnswerDepth.ANALYSIS
     weights: dict[str, float] | None = Field(default=None, description="Optional dimension->weight profile, must sum to ~1.0.")
 
 
 class MatchupRequest(BaseModel):
-    batter: str
-    bowler: str
-    season: str | None = None
+    batter: _EntityText
+    bowler: _EntityText
+    season: _SeasonText | None = None
     phase: Literal["powerplay", "middle", "death"] | None = None
     depth: AnswerDepth = AnswerDepth.ANALYSIS
 
@@ -132,7 +147,7 @@ class StoryResponse(BaseModel):
 
 class InvestigationRequestBody(BaseModel):
     investigation_type: InvestigationType
-    team_focus: str | None = None
+    team_focus: _EntityText | None = None
 
 
 class InvestigationResponse(BaseModel):

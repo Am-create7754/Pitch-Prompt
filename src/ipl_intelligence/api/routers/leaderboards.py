@@ -18,8 +18,8 @@ router = APIRouter()
 
 @router.get("/leaderboards", response_model=StoryResponse)
 def leaderboard(
-    metric: str, role: str = Query(default="batting", pattern="^(batting|bowling)$"),
-    season: str | None = None, phase: str | None = Query(default=None, pattern="^(powerplay|middle|death)$"),
+    metric: str = Query(max_length=40), role: str = Query(default="batting", pattern="^(batting|bowling)$"),
+    season: str | None = Query(default=None, max_length=20), phase: str | None = Query(default=None, pattern="^(powerplay|middle|death)$"),
     limit: int = Query(default=10, ge=1, le=50), depth: AnswerDepth = AnswerDepth.ANALYSIS,
     connection: duckdb.DuckDBPyConnection = Depends(get_connection),
 ) -> StoryResponse:

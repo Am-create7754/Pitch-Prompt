@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import json
 
-from ipl_intelligence.ai.provider import ProviderMessage, ProviderResponse, ToolCallRequest, ToolSchema
+from ipl_intelligence.ai.provider import ProviderMessage, ProviderResponse, TokenUsage, ToolCallRequest, ToolSchema
 
 
 class OpenAIProvider:
@@ -76,4 +76,18 @@ def _from_openai_response(response) -> ProviderResponse:
             arguments = json.loads(raw_arguments) if isinstance(raw_arguments, str) else dict(raw_arguments or {})
             tool_calls.append(ToolCallRequest(id=item.call_id, name=item.name, arguments=arguments))
     text = response.output_text or None
-    return ProviderResponse(text=text, tool_calls=tuple(tool_calls))
+    return ProviderResponse(text=text, tool_calls=tuple(tool_calls), usage=_extract_usage(response))
+
+
+def _extract_usage(response) -> TokenUsage | None:
+    """Defensive: the Responses API's `usage` shape has been stable across SDK
+    versions, but this must never raise (a token-count miss shouldn't break a real
+    answer) -- falls back to `None` (meaning "not reported"), never a fabricated 0."""
+    raw = getattr(response, "usage", None)
+    if raw is None:
+        return None
+    input_tokens = getattr(raw, "input_tokens", None)
+    output_tokens = getattr(raw, "output_tokens", None)
+    if input_tokens is None or output_tokens is None:
+        return None
+    return TokenUsage(input_tokens=input_tokens, output_tokens=output_tokens)

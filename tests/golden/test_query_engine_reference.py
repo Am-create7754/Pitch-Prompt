@@ -173,6 +173,38 @@ def test_qualified_death_overs_economy_leaderboard(con):
     assert all(row.meets_qualification for row in result.data)
 
 
+def test_single_letter_initial_a_player_resolves_unambiguously(con):
+    """Phase 12 regression: "A Kumble" (Anil Kumble, a real, famous IPL bowler) must
+    resolve to exactly the one real player with that display name, not fall into a
+    false AMBIGUOUS_PLAYER result -- see docs/DECISIONS.md "Phase 12"."""
+    result = execute_query(
+        StructuredQuery(intent=QueryIntent.PLAYER_STATS, stat_type=StatType.BOWLING, player="A Kumble"), connection=con,
+    )
+    assert result.status == QueryStatus.SUCCESS
+    assert result.data.display_name == "A Kumble"
+    assert result.data.wickets == 45
+
+
+def test_default_strike_rate_leaderboard_is_qualified_even_without_an_explicit_minimum(con):
+    """Phase 12 regression: a plain "highest strike rate" question (no explicit
+    "minimum N balls" phrase, so `min_sample_size` is `None`) must still apply
+    `analytics.qualification.DEFAULT_QUALIFICATIONS["strike_rate"]` (>= 200 balls
+    faced) by default -- CLAUDE.md rule 12. Before the Phase 12 fix,
+    `registry._qualification_for` returned a concrete `NO_QUALIFICATION` object
+    instead of `None` for this case, which silently defeated
+    `batting_leaderboard`'s own `qualification is None -> apply the metric's default`
+    fallback -- so the real (unfixed) leaderboard ranked players with as few as 2
+    balls faced (e.g. a 400.0 strike rate off 2 balls) above every genuine
+    high-volume batter. See docs/DECISIONS.md "Phase 12"."""
+    result = execute_query(
+        StructuredQuery(intent=QueryIntent.LEADERBOARD, stat_type=StatType.BATTING, metric="strike_rate", ranking=Ranking(metric="strike_rate", limit=10)),
+        connection=con,
+    )
+    assert result.status == QueryStatus.SUCCESS
+    assert len(result.data) == 10
+    assert all(row.balls_faced >= 200 for row in result.data)
+
+
 # --- 9. Innings record search --------------------------------------------------------------
 
 

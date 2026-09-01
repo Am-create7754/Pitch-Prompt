@@ -51,12 +51,24 @@ class ProviderMessage:
 
 
 @dataclass(frozen=True)
+class TokenUsage:
+    """Token counts for one `complete()` call, when the provider's SDK response
+    reports them (Phase 12: OpenAI-efficiency measurement -- see
+    `docs/DECISIONS.md` "Phase 12"). `None` on `ProviderResponse.usage` -- not an
+    all-zero `TokenUsage` -- means the provider didn't report usage for that call."""
+
+    input_tokens: int
+    output_tokens: int
+
+
+@dataclass(frozen=True)
 class ProviderResponse:
     """One reply FROM the provider: either a final text answer (`tool_calls` empty)
     or a bounded set of tool calls to execute before asking the model again."""
 
     text: str | None = None
     tool_calls: tuple[ToolCallRequest, ...] = field(default_factory=tuple)
+    usage: TokenUsage | None = None
 
 
 class AIProvider(Protocol):

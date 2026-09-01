@@ -544,6 +544,40 @@ horizontal-bar leaderboard chart truncated player names on the category axis at
 the default margin -- fixed with Plotly's `automargin` plus a row-count-driven
 chart height in `ChartRenderer.jsx`. See `docs/DECISIONS.md` "Phase 11" for both.
 
+## Phase 12 tests: the benchmark suite (`ipl_intelligence.benchmarks`)
+
+Phase 12 adds a reproducible benchmark/hardening suite, not a new test framework --
+`src/ipl_intelligence/benchmarks/` (`cases.py`, `runner.py`, `grounding.py`,
+`performance.py`, `load.py`, `server.py`, `report.py`, `__main__.py`), run via
+`python -m ipl_intelligence.benchmarks`. It is complementary to, not a replacement
+for, `pytest`: pytest pins specific known-correct/known-broken behaviors with
+assertions; the benchmark suite measures aggregate correctness/grounding/routing/
+latency across a wide, systematically-generated real-entity question set and produces
+a report. Two genuine regressions the benchmark suite found were converted into
+permanent `pytest` regression tests (see `docs/DECISIONS.md` "Phase 12" for both):
+
+- `test_query_engine_registry.py::test_qualification_for_none_sample_size_defers_to_the_metrics_own_default`
+  and `tests/golden/test_query_engine_reference.py::test_default_strike_rate_leaderboard_is_qualified_even_without_an_explicit_minimum`
+  -- the leaderboard-qualification wiring bug.
+- `tests/unit/test_nlu_rules.py::test_single_letter_initial_a_is_not_stripped_as_the_article`
+  and `tests/golden/test_query_engine_reference.py::test_single_letter_initial_a_player_resolves_unambiguously`
+  -- the "A"-as-filler-word bug.
+
+`server.py`'s `real_server()` context manager reuses the exact real-`uvicorn`-server
+pattern proven necessary in Phase 11 (`tests/unit/test_api_matches.py::
+test_concurrent_requests_never_return_a_spurious_not_found`) for both the API-latency
+timings and the concurrency/load test -- `TestClient` is deliberately never used for
+either, since Phase 11 already demonstrated it doesn't faithfully reproduce real
+server concurrency behavior.
+
+**A transient environment quirk observed while running Phase 12's own benchmark
+suite**: `npm test` (Vitest, `frontend/`) occasionally reported "Timeout waiting for
+worker to respond" / 0 tests run when a CPU-heavy `python -m ipl_intelligence.
+benchmarks --full` run was executing concurrently in this sandboxed dev environment.
+Re-running `npm test` once the other process finished always passed cleanly (27/27) --
+this is resource contention in the dev sandbox, not a code regression, and is now
+noted in `README.md`'s troubleshooting table.
+
 ## Process requirement
 
 Per `CLAUDE.md` rule 10: run `pytest` before starting any phase of work (confirm green
