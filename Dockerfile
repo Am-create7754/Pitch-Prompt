@@ -1,12 +1,12 @@
 # PitchPrompt API on Render (free web service). Built from the `deploy` branch, which
 # deploy/render/assemble.sh fills with: source + the serve-time datasets as a split
 # tarball (GitHub rejects single files over 100 MB). See docs/DECISIONS.md, "Hosting".
-FROM python:3.12-slim
+FROM python:3.13-slim
 WORKDIR /app
 
-COPY pyproject.toml README.md ./
+COPY pyproject.toml README.md constraints.txt ./
 COPY src ./src
-RUN pip install --no-cache-dir ".[api,ai]"
+RUN pip install --no-cache-dir -c constraints.txt ".[api,ai]"
 
 COPY deploydata ./deploydata
 RUN mkdir -p data/processed && cat deploydata/data.tar.gz.part-* | tar -xz --no-same-owner -C data/processed && rm -rf deploydata
