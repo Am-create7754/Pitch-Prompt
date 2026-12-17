@@ -390,3 +390,6 @@ table {
     font-size: 14.5px;
   }
 }
+
+/* Static demo notice (GitHub Pages build only). */
+.demo-note { margin: 8px auto 0; padding: 8px 14px; border-radius: 999px; border: 1px solid rgba(198, 255, 61, 0.3); background: var(--pp-lime-soft); color: var(--pp-text-2); font-size: 0.78rem; text-align: center; }

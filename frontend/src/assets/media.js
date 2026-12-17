@@ -17,7 +17,7 @@ function emit() {
 
 async function load(name) {
   try {
-    const res = await fetch(`/media/${name}.json`)
+    const res = await fetch(`${import.meta.env.BASE_URL}media/${name}.json`)
     if (!res.ok) throw new Error(String(res.status))
     const data = await res.json()
     delete data._meta

@@ -14,6 +14,7 @@ import ArchetypesPage from './pages/ArchetypesPage'
 import DailyPage from './pages/DailyPage'
 import DailyMatchPage from './pages/DailyMatchPage'
 import CreditsPage from './pages/CreditsPage'
+import { STATIC_DEMO } from './api/client'
 
 export default function App() {
   const location = useLocation()
@@ -24,6 +25,11 @@ export default function App() {
     <>
       <NavBar />
       <main className="app-main" id="main-content">
+        {STATIC_DEMO && (
+          <p className="demo-note container">
+            Online demo: a saved snapshot of real results — leaderboards, top players, recent matches, Daily Matches and the example questions. Run it locally for every query.
+          </p>
+        )}
         <ErrorBoundary>
           <div className="page-enter" key={section}>
           <Routes>

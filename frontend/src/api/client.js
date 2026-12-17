@@ -13,6 +13,59 @@
 
 const BASE_URL = import.meta.env.VITE_API_BASE_URL || ''
 
+/* Static demo (GitHub Pages build, VITE_STATIC_DEMO=1): no backend runs, so requests
+ * read real API responses that scripts/export_static_demo.py saved as JSON files.
+ * Anything that was not exported answers with an honest "run it locally" error. */
+export const STATIC_DEMO = import.meta.env.VITE_STATIC_DEMO === '1'
+const DEMO_LIMITED = 'This part is not included in the online demo. Run PitchPrompt locally for every query.'
+
+/** Must match key() in scripts/export_static_demo.py. */
+export function demoKey(path, params) {
+  const p = path.replace(/^\/api\//, '')
+  const q = Object.entries(params || {})
+    .filter(([, v]) => v !== undefined && v !== null && v !== '')
+    .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+    .map(([k, v]) => `${k}=${v}`)
+    .join('&')
+  return p + (q ? '@' + q.replace(/[^A-Za-z0-9._=&-]/g, '_') : '') + '.json'
+}
+
+async function demoFile(file, signal) {
+  const response = await fetch(`${import.meta.env.BASE_URL}demo/${file}`, { signal })
+  if (!response.ok || !(response.headers.get('content-type') || '').includes('json')) {
+    throw new ApiClientError(DEMO_LIMITED, 'demo_unavailable', [], 404)
+  }
+  return response.json()
+}
+
+function searchIndex(file, q, signal) {
+  const needle = String(q || '').trim().toLowerCase()
+  return demoFile(file, signal).then((rows) =>
+    rows
+      .filter((r) => r.display_name.toLowerCase().includes(needle) || (r.aliases || []).some((a) => a.toLowerCase() === needle))
+      .sort((a, b) => Number(!a.display_name.toLowerCase().startsWith(needle)) - Number(!b.display_name.toLowerCase().startsWith(needle)))
+      .slice(0, 15)
+      .map(({ id, display_name }) => ({ id, display_name })))
+}
+
+async function demoRequest(path, { method = 'GET', params, body, signal } = {}) {
+  if (path === '/api/players/search') return searchIndex('players/index.json', params?.q, signal)
+  if (path === '/api/matches/search') return searchIndex('matches/index.json', params?.q, signal)
+  if (path === '/api/ask') {
+    const answer = await demoFile(demoKey(path, { q: body?.question }), signal).catch(() => null)
+    if (answer) return answer
+    throw new ApiClientError(`${DEMO_LIMITED} Try one of the example questions.`, 'demo_unavailable', [], 404)
+  }
+  if (method !== 'GET') throw new ApiClientError(DEMO_LIMITED, 'demo_unavailable', [], 404)
+  if (path === '/api/leaderboards') {
+    // One top-50 file per board; smaller "Top N" views are its first N rows.
+    const { limit, ...rest } = params || {}
+    const data = await demoFile(demoKey(path, { ...rest, limit: 50 }), signal)
+    return { ...data, rows: data.rows.slice(0, limit || 50) }
+  }
+  return demoFile(demoKey(path, params), signal)
+}
+
 export class ApiClientError extends Error {
   /** @param {string} message @param {string} code @param {Array<{id:string,display_name:string}>} candidates @param {number} status */
   constructor(message, code, candidates, status) {
@@ -29,6 +82,7 @@ export class ApiClientError extends Error {
  * @param {{method?: string, params?: Record<string,any>, body?: any, signal?: AbortSignal}} [options]
  */
 async function request(path, options = {}) {
+  if (STATIC_DEMO) return demoRequest(path, options)
   const { method = 'GET', params, body, signal } = options
   const url = new URL(BASE_URL + path, window.location.origin)
   if (params) {

@@ -38,3 +38,6 @@ htmlcov/
 # Phase 8 generated visualization/report output (regenerable from the dataset)
 outputs/*
 !outputs/.gitkeep
+
+# Static demo build output (pushed to the gh-pages branch, not main)
+frontend/site/

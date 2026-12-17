@@ -3,6 +3,8 @@ import { defineConfig } from 'vite'
 
 // https://vite.dev/config/
 export default defineConfig({
+  // GitHub Pages serves the static demo under /<repo>/ (see scripts/build_demo.sh).
+  base: process.env.VITE_BASE || '/',
   plugins: [react()],
   server: {
     // Dev-only proxy so the browser only ever talks to same-origin `/api/*` --

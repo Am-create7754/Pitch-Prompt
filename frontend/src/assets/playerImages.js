@@ -68,5 +68,6 @@ const PLAYER_IMAGES = {
 }
 
 export function playerImageUrl(playerId) {
-  return (playerId && PLAYER_IMAGES[playerId]) || null
+  const path = playerId && PLAYER_IMAGES[playerId]
+  return path ? import.meta.env.BASE_URL + path.slice(1) : null
 }
