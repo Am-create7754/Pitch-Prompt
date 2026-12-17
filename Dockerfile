@@ -9,7 +9,7 @@ COPY src ./src
 RUN pip install --no-cache-dir ".[ai]"
 
 COPY deploydata ./deploydata
-RUN mkdir -p data/processed && cat deploydata/data.tar.gz.part-* | tar -xz -C data/processed && rm -rf deploydata
+RUN mkdir -p data/processed && cat deploydata/data.tar.gz.part-* | tar -xz --no-same-owner -C data/processed && rm -rf deploydata
 
 ENV IPL_API_CORS_ORIGINS=https://am-create7754.github.io \
     PYTHONUNBUFFERED=1
