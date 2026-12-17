@@ -6,7 +6,7 @@ WORKDIR /app
 
 COPY pyproject.toml README.md ./
 COPY src ./src
-RUN pip install --no-cache-dir ".[ai]"
+RUN pip install --no-cache-dir ".[api,ai]"
 
 COPY deploydata ./deploydata
 RUN mkdir -p data/processed && cat deploydata/data.tar.gz.part-* | tar -xz --no-same-owner -C data/processed && rm -rf deploydata
