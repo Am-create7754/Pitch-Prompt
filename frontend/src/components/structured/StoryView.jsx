@@ -32,12 +32,15 @@ export default function StoryView({ story, visualizations }) {
       {orderedSections.map((section, idx) => (
         <section className="story-section" key={idx}>
           {section.title && section.kind !== 'headline' && <h3>{section.title}</h3>}
-          {section.body && <p className="story-section-body">{section.body}</p>}
+          {/* the verdict panel above already shows the conclusion -- never repeat it */}
+          {section.body && section.body !== story.conclusion && <p className="story-section-body">{section.body}</p>}
           <MetricCardGrid cards={section.metric_cards} />
           {section.visualization_ref && visualizations?.[section.visualization_ref] && (
             <ChartRenderer spec={visualizations[section.visualization_ref]} title={section.title} />
           )}
-          {section.claim_ids?.map((id) => claimById[id] && <ClaimCard key={id} claim={claimById[id]} evidenceById={evidenceById} />)}
+          {section.claim_ids?.map((id) => claimById[id] && (
+            <ClaimCard key={id} claim={claimById[id]} evidenceById={evidenceById} hideStatement={claimById[id].statement === story.conclusion} />
+          ))}
         </section>
       ))}
 

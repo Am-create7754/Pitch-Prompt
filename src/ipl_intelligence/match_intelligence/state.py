@@ -19,7 +19,7 @@ from ipl_intelligence.analytics.phases import PHASE_OVER_RANGES
 from ipl_intelligence.match_intelligence.models import DeliveryState, OverState
 from ipl_intelligence.rules.overs import legal_balls_to_numeric_overs
 
-_DELIVERY_SQL = """
+_DELIVERY_SQL_TEMPLATE = """
 WITH ordered AS (
     SELECT
         d.match_id, d.innings_number, d.delivery_id, d.delivery_index, d.over_number,
@@ -35,15 +35,15 @@ WITH ordered AS (
     JOIN players bp ON bp.player_id = d.batter_id
     JOIN players np ON np.player_id = d.non_striker_id
     JOIN players bwp ON bwp.player_id = d.bowler_id
-    WHERE d.match_id = ? AND d.innings_number = ?
+    WHERE {where}
 ),
 lagged AS (
-    SELECT *, LAG(pair_key) OVER (ORDER BY delivery_index) AS prev_pair_key FROM ordered
+    SELECT *, LAG(pair_key) OVER (PARTITION BY match_id, innings_number ORDER BY delivery_index) AS prev_pair_key FROM ordered
 ),
 grouped AS (
     SELECT *,
         SUM(CASE WHEN prev_pair_key IS NULL OR pair_key != prev_pair_key THEN 1 ELSE 0 END)
-            OVER (ORDER BY delivery_index) - 1 AS partnership_group
+            OVER (PARTITION BY match_id, innings_number ORDER BY delivery_index) - 1 AS partnership_group
     FROM lagged
 )
 SELECT g.match_id, g.innings_number, g.delivery_index, g.over_number, g.delivery_sequence_in_over,
@@ -55,8 +55,47 @@ SELECT g.match_id, g.innings_number, g.delivery_index, g.over_number, g.delivery
 FROM grouped g
 LEFT JOIN dismissals_resolved dm ON dm.delivery_id = g.delivery_id
 LEFT JOIN players pop ON pop.player_id = dm.player_out_id
-ORDER BY g.delivery_index
+ORDER BY g.match_id, g.innings_number, g.delivery_index
 """
+# The window functions are partitioned per (match, innings) so ONE statement serves
+# both a single innings and a batch of whole matches with identical per-innings
+# results -- the pairing logic still exists in exactly one place.
+_DELIVERY_SQL = _DELIVERY_SQL_TEMPLATE.format(where="d.match_id = ? AND d.innings_number = ?")
+_BATCH_DELIVERY_SQL = _DELIVERY_SQL_TEMPLATE.format(where="d.match_id IN (SELECT unnest(?))")
+
+_DELIVERY_COLUMNS = (
+    "match_id", "innings_number", "delivery_index", "over_number", "delivery_sequence_in_over",
+    "legal_ball_number", "is_legal_delivery", "batter_id", "batter_display_name",
+    "non_striker_id", "non_striker_display_name", "bowler_id", "bowler_display_name",
+    "batter_runs", "total_runs", "is_wicket",
+    "player_out_id", "player_out_display_name", "dismissal_kind",
+    "score_after", "wickets_after", "partnership_group",
+)
+
+
+def reconstruct_deliveries_for_matches(
+    match_ids: list[str], connection: duckdb.DuckDBPyConnection
+) -> dict[tuple[str, int], list[DeliveryState]]:
+    """Every innings of every match in `match_ids`, in ONE query, keyed by
+    `(match_id, innings_number)` -- the batched counterpart of
+    `reconstruct_innings_deliveries` (same SQL, same `DeliveryState` rows) for callers
+    that scan many matches (Phase 13's Detective). Measured: one query over all
+    ~1,243 real matches runs in ~2.5s, versus ~36ms per single-innings call (~90s
+    for the same scan) -- see docs/DECISIONS.md "Phase 13: batched Detective scan".
+    Innings with no deliveries are simply absent from the result.
+
+    Rows are built with `model_construct` (no re-validation): every column already
+    arrives from DuckDB with its schema type, and re-validating ~300k rows measured
+    ~2-3s of pure overhead. Equivalence with the validated single-innings path is
+    pinned by tests/unit/test_match_intelligence_match.py."""
+    out: dict[tuple[str, int], list[DeliveryState]] = {}
+    if not match_ids:
+        return out
+    construct = DeliveryState.model_construct
+    for row in connection.execute(_BATCH_DELIVERY_SQL, [list(match_ids)]).fetchall():
+        state = construct(**dict(zip(_DELIVERY_COLUMNS, row, strict=True)))
+        out.setdefault((state.match_id, state.innings_number), []).append(state)
+    return out
 
 
 def reconstruct_innings_deliveries(
@@ -69,15 +108,7 @@ def reconstruct_innings_deliveries(
 
     def _query(con: duckdb.DuckDBPyConnection) -> list[DeliveryState]:
         rows = con.execute(_DELIVERY_SQL, [match_id, innings_number]).fetchall()
-        columns = [
-            "match_id", "innings_number", "delivery_index", "over_number", "delivery_sequence_in_over",
-            "legal_ball_number", "is_legal_delivery", "batter_id", "batter_display_name",
-            "non_striker_id", "non_striker_display_name", "bowler_id", "bowler_display_name",
-            "batter_runs", "total_runs", "is_wicket",
-            "player_out_id", "player_out_display_name", "dismissal_kind",
-            "score_after", "wickets_after", "partnership_group",
-        ]
-        return [DeliveryState(**dict(zip(columns, row, strict=True))) for row in rows]
+        return [DeliveryState(**dict(zip(_DELIVERY_COLUMNS, row, strict=True))) for row in rows]
 
     if connection is not None:
         return _query(connection)

@@ -1,34 +1,58 @@
-.leaderboard-controls {
-  display: flex;
+/* Leaderboards -- a broadcast "standings" page on the Stadium night tokens. */
+
+.lb-controls {
+  display: grid;
   gap: 14px;
-  flex-wrap: wrap;
-  margin-bottom: 22px;
-  padding: 14px 16px;
-  border: 1px solid var(--border);
+  margin: 26px 0 22px;
+  padding: 16px;
   border-radius: var(--radius);
-  background: var(--surface);
+  border: 1px solid var(--pp-line);
+  background: var(--pp-glass);
+  backdrop-filter: blur(var(--blur));
+  -webkit-backdrop-filter: blur(var(--blur));
 }
+.lb-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
 
-.leaderboard-controls label {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  font-size: 0.78em;
-  color: var(--text-muted);
+.lb-seg { display: inline-flex; gap: 2px; padding: 3px; border-radius: 999px; border: 1px solid var(--pp-line-strong); background: var(--pp-ink-1); }
+.lb-seg button { border: 0; background: transparent; color: var(--pp-text-2); padding: 7px 14px; border-radius: 999px; font-size: 0.84rem; font-weight: 650; transition: background var(--dur-2) var(--ease-out), color var(--dur-2); }
+.lb-seg button:hover { color: var(--pp-text); }
+.lb-seg button.on { background: var(--pp-lime); color: #0a0d06; box-shadow: 0 6px 20px -8px rgba(198, 255, 61, 0.7); }
+
+.lb-season { display: inline-flex; align-items: center; gap: 8px; font-size: 0.7rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--pp-text-3); }
+.lb-season select { height: 38px; padding: 0 12px; border-radius: 999px; font-size: 0.86rem; letter-spacing: 0; text-transform: none; color: var(--pp-text); }
+
+.lb-metrics { display: flex; flex-wrap: wrap; gap: 8px; }
+.lb-chip {
+  border: 1px solid var(--pp-line-strong);
+  background: transparent;
+  color: var(--pp-text-2);
+  border-radius: 999px;
+  padding: 7px 16px;
+  font-size: 0.86rem;
   font-weight: 600;
+  transition: border-color var(--dur-2), color var(--dur-2), background var(--dur-2), transform var(--dur-2) var(--ease-out);
 }
+.lb-chip:hover { color: var(--pp-text); border-color: rgba(198, 255, 61, 0.45); transform: translateY(-1px); }
+.lb-chip.on { color: var(--pp-lime); border-color: var(--pp-lime); background: var(--pp-lime-soft); }
 
-.leaderboard-controls select,
-.leaderboard-controls input {
-  border: 1px solid var(--border);
-  background: var(--bg);
-  color: var(--text);
-  border-radius: var(--radius-sm);
-  padding: 7px 9px;
-  min-width: 110px;
+.lb-body { display: grid; gap: 20px; }
+.lb-body > * { min-width: 0; }
+.lb-verdict {
+  display: grid;
+  gap: 8px;
+  padding: 18px 22px;
+  border-radius: var(--radius);
+  border: 1px solid rgba(198, 255, 61, 0.28);
+  border-left: 4px solid var(--pp-lime);
+  background: linear-gradient(100deg, rgba(198, 255, 61, 0.08), var(--pp-glass) 55%);
+  animation: pp-rise var(--dur-3) var(--ease-out) both;
 }
+.lb-verdict-text { margin: 0; font-size: clamp(1.05rem, 2vw, 1.3rem); font-weight: 650; line-height: 1.4; }
+.lb-verdict .claim-card { background: transparent; border: 0; padding: 0; box-shadow: none; }
+.lb-foot { margin: 0; font-size: 0.78rem; color: var(--pp-text-3); }
 
-.leaderboard-controls input[type='number'] {
-  width: 70px;
-  min-width: unset;
+@media (max-width: 640px) {
+  .lb-row { gap: 8px; }
+  .lb-seg { overflow-x: auto; max-width: 100%; }
+  .lb-seg button { padding: 7px 11px; white-space: nowrap; }
 }

@@ -325,6 +325,63 @@ shared DuckDB connection needs a request lock" for the exact failure mode (React
 StrictMode's dev-mode double-effect) and why a per-request-connection alternative
 wasn't sufficient on its own.
 
+**`ipl_intelligence.search`** (Phase 13): Universal Search + Cricket Detective. A typed
+query AST (`model.py`), a condition registry (`registry.py`), a deterministic
+compositional parser + follow-up refinement (`parser.py`), an optional AI parser that
+can only emit that AST (`ai_parser.py`), ONE validator for both (`validator.py`), and an
+executor (`executor.py`) that reads existing `analytics` functions, `innings_state` /
+`deliveries_resolved` running state via bound-parameter SQL, and `patterns.py`'s cached
+per-match Detective facts (built by `match_intelligence.match.build_match_intelligence_batch`,
+which shares `_assemble` with the per-match builder). `service.run_search` is the single
+entry point for `/api/search`, `/api/detective` and `/api/ask`. See
+`docs/QUERY_ENGINE_SPEC.md` "Phase 13" and `docs/ANALYTICS_SPEC.md` "Phase 13: Cricket
+Detective patterns".
+
+**`ipl_intelligence.dna`** (Phase 15): Player DNA + Similarity Engine. `features.py`
+defines each style dimension as a ratio of existing `BattingStats` / `BowlingStats`
+leaderboard rows (overall + per phase) and standardizes them per role across qualified
+players (cached per connection, warmed at API startup); `similarity.py` computes the
+cosine + typical gap between two same-role profiles and the per-dimension evidence that
+explains it; `service.py` assembles `DnaReport` / `DnaComparison` for
+`GET /api/players/{id}/dna[/compare/{other}]`, the Ask route ("players similar to X")
+and the AI `player_dna` tool (`ai/dna_tools.py`). The chart is
+`visualization.builders.build_dna_profile_spec` (percentiles on one scale). See
+`docs/ANALYTICS_SPEC.md` "Phase 15: Player DNA". Phase 16 adds `archetypes.py` (k-means over
+the standardized DNA, names generated from cluster factor scores), `weakness.py` (tested /
+thresholded strengths and weaknesses), `crossquery.py` ("similar but stronger") and
+`intel.py` (one dispatcher for the agent route and the AI tool); `analytics.dismissal_patterns`
+counts dismissal types.
+
+**`ipl_intelligence.matchcentre`** (Phase 18): international Tests / ODIs / T20Is. `build`
+runs the Phase 1-3 pipelines per format and combines them (own database, `CURRENT`
+pointer); `analysis` builds the per-match scorecards and ball-by-ball timeline from the
+rules-derived columns; `context` adds player cards (via `analytics.batting/bowling` with a
+format + date filter) and the venue profile; `comparables` the backtested historical
+projections; `service` stores analyses and serves the daily feed; `sync` adds recently
+published matches. It never touches the IPL database. See `docs/MATCH_CENTRE.md`.
+
+**`ipl_intelligence.research`** (Phase 17): the research agent. `planner.py` turns a
+question into a `ResearchPlan` (one of five fixed designs: hypotheses, evidence required,
+steps, budget, stopping conditions); `tools.py` is a Pydantic-validated allowlist of thin
+adapters over `search` (innings scan, Detective patterns, fact-cache phase profiles),
+`analytics.batting`/`comparisons`, `dna.crossquery` and `investigation`; `executor.py`
+runs steps under the budget; `studies.py` turns tool outputs into tested `Evidence`,
+verdicts and a tagged synthesis; `service.run_research` is the one entry point, used by
+`POST /api/research` and by `ai.agent.Agent.ask` (research questions are routed before
+the Phase 6 parser). It computes no cricket statistic itself -- only comparisons and
+tests over numbers the existing modules return. See `docs/RESEARCH_AGENT.md`.
+
+**`ipl_intelligence.understanding`**: query understanding and clarification for
+questions the fixed-phrase parser doesn't confidently recognize. A cricket lexicon
+(`lexicon.py`), entity mentions found with the Phase 5 resolvers plus a cached
+per-player involvement aggregate used only for routing (`entities.py`), and
+`interpret.understand` -> grounded readings of existing `StructuredQuery` /
+`StoryRequest` shapes with a HIGH / MEDIUM / LOW / UNCLEAR confidence
+(`model.Interpretation`). `ai.agent` executes HIGH/MEDIUM readings through the normal
+pipeline, returns route `clarify` for LOW, and hands genuinely unexplained wording to
+the AI route with the retrieved context. No SQL from the question, no vector store.
+See `docs/QUERY_ENGINE_SPEC.md` "Query understanding and clarification".
+
 ## Data flow / storage
 
 - **Raw data** (`data/raw/`): unmodified Cricsheet source files. Not checked into git

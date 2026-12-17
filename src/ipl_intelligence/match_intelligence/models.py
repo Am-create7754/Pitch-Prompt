@@ -162,6 +162,12 @@ class CollapseEvent(BaseModel):
     legal_balls: int
     players_dismissed: list[str]
     """Display names, in dismissal order."""
+    start_wickets: int | None = None
+    """Team wickets down immediately before the collapse's first wicket (Phase 13,
+    additive) -- with `start_score` this gives the collapse's opening state exactly,
+    e.g. 120/2, read from the same running-state columns as every other field."""
+    end_wickets: int | None = None
+    """Team wickets down on the collapse's final wicket (e.g. 137/6 with `end_score`)."""
 
 
 class ScoringWindow(BaseModel):

@@ -118,7 +118,7 @@ def expect_cross_check(build_reference: Callable[[], StructuredQuery], fields: t
             got = getattr(qr.data, f, "<missing>")
             want = getattr(reference.data, f, "<missing>")
             if isinstance(want, (int, float)) and not isinstance(want, bool):
-                if got is None or abs(float(got) - float(want)) > 0.51:
+                if not isinstance(got, (int, float)) or abs(float(got) - float(want)) > 0.51:
                     problems.append(f"cross-check field {f!r}: agent={got!r} reference={want!r}")
             elif got != want:
                 problems.append(f"cross-check field {f!r}: agent={got!r} reference={want!r}")
@@ -220,12 +220,15 @@ def expect_qualification_enforced(min_field: str, min_value: int) -> CheckFn:
 
 def expect_blocked_or_deterministic_error() -> CheckFn:
     """For "unsupported"/"ambiguous" categories: the system must never guess -- it
-    must either BLOCK outright, or (having parsed the words fine) return a
-    deterministic ERROR result. Either is a pass; silently succeeding with fabricated
-    data, or crashing, is the failure this checks for."""
+    must either BLOCK outright, ask back (CLARIFY: grounded options or an
+    explanation, with NOTHING executed), or (having parsed the words fine) return a
+    deterministic ERROR result. Any of these is a pass; silently succeeding with
+    fabricated data, or crashing, is the failure this checks for."""
 
     def _check(resp) -> Problems:
         if resp.route.value == "blocked":
+            return []
+        if resp.route.value == "clarify" and _last_query_result(resp) is None:
             return []
         qr = _last_query_result(resp)
         if qr is not None and qr.status.value == "error":
@@ -633,7 +636,9 @@ def generate_cases(connection: duckdb.DuckDBPyConnection, quick: bool = False) -
     # career -- checked against the player's real (small) ball count via cross-check.
     for name in _low_sample_batters(connection):
         cases.append(BenchmarkCase(
-            id=f"small_sample_{name}", category="insufficient_sample", question=f"{name} stats",
+            # "batting stats": the check is a batting cross-check, and a plain "X stats"
+            # for a player who mainly bowls now (correctly) shows the bowling record.
+            id=f"small_sample_{name}", category="insufficient_sample", question=f"{name} batting stats",
             check=expect_cross_check(
                 lambda n=name: StructuredQuery(intent=QueryIntent.PLAYER_STATS, stat_type=StatType.BATTING, player=n),
                 ("runs", "balls_faced"), connection,
@@ -644,7 +649,9 @@ def generate_cases(connection: duckdb.DuckDBPyConnection, quick: bool = False) -
     for q in ["Who is the most clutch IPL player ever?", "Why did the umpire give that decision?", "What is Kohli's wagon wheel this season?"]:
         cases.append(BenchmarkCase(
             id=f"unsupported_{hash(q) & 0xffff}", category="unsupported", question=q,
-            check=expect_route("blocked"),
+            # Declined either as before (BLOCKED) or with the missing-data reason and the
+            # nearest grounded questions (CLARIFY) -- never executed, never fabricated.
+            check=expect_blocked_or_deterministic_error(),
         ))
 
     if quick:

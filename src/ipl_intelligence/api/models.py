@@ -24,9 +24,12 @@ discipline (`Query(min_length=1, max_length=60)`) -- this brings POST bodies in 
 _SeasonText = Annotated[str, StringConstraints(max_length=20)]
 
 from ipl_intelligence.analytics.models import BattingStats, BowlingStats, Matchup
+from ipl_intelligence.dna.model import ArchetypeCatalog, DnaComparison, DnaReport, StrongerSearch, WeaknessReport  # noqa: F401
+from ipl_intelligence.research.model import ResearchReport
 from ipl_intelligence.investigation.models import InvestigationResult, InvestigationType
 from ipl_intelligence.match_intelligence.models import MatchIntelligence
 from ipl_intelligence.story.models import AnswerDepth, StoryResult
+from ipl_intelligence.understanding.model import Interpretation
 from ipl_intelligence.visualization.spec import VisualizationSpec
 
 
@@ -63,8 +66,67 @@ class MetaResponse(BaseModel):
     player_count: int
     data_source: str = "Cricsheet (historical ball-by-ball IPL data)"
     ai_provider: str | None
-    """"openai" | "anthropic" | `None` if no key is configured."""
+    """"openai" | "anthropic" | "gemini" | `None` if no key is configured."""
     ai_configured: bool
+    season_labels: dict[str, str] = Field(default_factory=dict)
+    """`season_raw` -> the IPL year it's known by, derived from when its matches were
+    actually played (e.g. "2007/08" -> "2008", "2009/10" -> "2010", "2020/21" ->
+    "2020" -- no single rule on the raw string gets all three right). Only seasons
+    whose matches all fall in one calendar year are mapped; others keep their raw text."""
+    ai_unavailable_reason: str | None = None
+    """Set when a provider IS configured but just failed in a way that won't fix itself
+    in seconds (e.g. "the AI provider account has no credits left
+    (credit_balance_exhausted)") -- see `ai.provider.GuardedProvider`. Deterministic
+    questions are unaffected either way."""
+    team_labels: dict[str, str] = Field(default_factory=dict)
+    """`team_id` -> the team's name from the `teams` table, so a client can show a
+    result row's `batting_team_id`/`opponent_team_id` as a name instead of guessing
+    one from the id."""
+    venue_labels: dict[str, str] = Field(default_factory=dict)
+    """`venue_id` -> the venue's canonical display name from the `venues` table."""
+
+
+class DnaResponse(BaseModel):
+    """Phase 15: a player's DNA per role, their most similar qualified players (each
+    with its explanation), and the percentile chart per eligible role."""
+
+    report: DnaReport
+    visualizations: dict[str, VisualizationSpec] = Field(default_factory=dict)
+
+
+class ResearchRequest(BaseModel):
+    question: str = Field(min_length=3, max_length=500)
+    ai_enabled: bool = True
+    """False guarantees a fully deterministic run (no AI planning or summary)."""
+    max_tool_calls: int = Field(16, ge=1, le=40)
+
+
+class ResearchResponse(BaseModel):
+    report: ResearchReport
+    visualizations: dict[str, VisualizationSpec] = Field(default_factory=dict)
+
+
+class WeaknessResponse(BaseModel):
+    """Phase 16: a player's archetype, strengths and weaknesses for one role."""
+
+    report: WeaknessReport
+    visualizations: dict[str, VisualizationSpec] = Field(default_factory=dict)
+
+
+class StrongerResponse(BaseModel):
+    """Phase 16: players similar to X but stronger in X's weakest (or a chosen) area."""
+
+    search: StrongerSearch
+
+
+class ArchetypesResponse(BaseModel):
+    catalog: ArchetypeCatalog
+    visualizations: dict[str, VisualizationSpec] = Field(default_factory=dict)
+
+
+class DnaCompareResponse(BaseModel):
+    comparison: DnaComparison
+    visualizations: dict[str, VisualizationSpec] = Field(default_factory=dict)
 
 
 class AskRequest(BaseModel):
@@ -108,11 +170,33 @@ class AskResponse(BaseModel):
     warnings: list[str] = Field(default_factory=list)
     investigation: InvestigationResult | None = None
     story: StoryResult | None = None
+    search: dict | None = None
+    """Set only when this question was answered via Phase 13's Universal Search/
+    Detective engine -- a JSON-safe `search.model.SearchResponse` dump (items,
+    evidence, visualizations, interpretation), the structured counterpart to
+    `investigation`/`story` above."""
     simple_result: dict | None = None
     """Set for a plain Phase 5/6 deterministic answer (a single stat lookup,
     matchup, or comparison) that isn't an investigation or a story -- a JSON-safe
     `.model_dump()` of whatever `analytics` result answered it, never a raw
     unstructured dict built ad hoc."""
+    dna_report: DnaReport | None = None
+    """Phase 15: a player's DNA + most similar players, when the question asked for it."""
+    dna_comparison: DnaComparison | None = None
+    """Phase 15: two players' DNA side by side with their explained similarity."""
+    weakness_report: WeaknessReport | None = None
+    """Phase 16: archetype, strengths and weaknesses."""
+    stronger_search: StrongerSearch | None = None
+    """Phase 16: similar players stronger in a weak area."""
+    archetype_catalogs: list[ArchetypeCatalog] | None = None
+    """Phase 16: discovered archetypes."""
+    research: ResearchReport | None = None
+    """Phase 17: a structured research report (see docs/RESEARCH_AGENT.md)."""
+    interpretation: Interpretation | None = None
+    """How a loosely-worded question was understood (see `understanding`): MEDIUM
+    answers carry "I interpreted your question as ..." plus alternatives; a `clarify`
+    route carries the "Did you mean" options, or what's missing and why. None when
+    the question was recognized outright."""
     visualizations: dict[str, VisualizationSpec] = Field(default_factory=dict)
     metadata: AskMetadata
 
@@ -143,6 +227,16 @@ class StoryResponse(BaseModel):
 
     story: StoryResult
     visualizations: dict[str, VisualizationSpec] = Field(default_factory=dict)
+
+
+class LeaderboardResponse(StoryResponse):
+    """The leaderboard story + chart, plus the ranked rows themselves (so a client can
+    draw the podium and the ranked list) and the qualification in words."""
+
+    rows: list[BattingStats] | list[BowlingStats] = Field(default_factory=list)
+    stat_type: Literal["batting", "bowling"] = "batting"
+    qualification: str = ""
+    """e.g. "at least 200 balls faced" -- the minimum every row met (rule 12)."""
 
 
 class InvestigationRequestBody(BaseModel):

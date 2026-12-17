@@ -26,6 +26,11 @@ KNOWN_DISMISSAL_KINDS = {
     "retired hurt",
     "retired out",
     "obstructing the field",
+    # Phase 18: observed in Cricsheet's international Tests / ODIs / T20Is.
+    "retired not out",
+    "timed out",
+    "handled the ball",
+    "hit the ball twice",
 }
 """Dismissal kinds actually observed in the real Cricsheet IPL dataset during Phase 1
 inspection (docs/DATA_MODEL.md). Cricsheet's format spec allows others (e.g. "timed

@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { api } from '../api/client'
 import EntitySearchInput from '../components/common/EntitySearchInput'
 import './players-page.css'
+import PageHero from '../components/layout/PageHero'
 
 export default function MatchesPage() {
   const [query, setQuery] = useState('')
@@ -10,8 +11,8 @@ export default function MatchesPage() {
 
   return (
     <div className="container players-page">
-      <h1>Match Explorer</h1>
-      <p className="page-subtitle">Search by team names, season, or a known match id.</p>
+      <PageHero eyebrow="IPL matches" title="Match" highlight="Explorer"
+        subtitle="Find any IPL match by team, season or match id — scorecard, worm, chase pressure and an evidence-backed investigation." />
       <div className="players-search">
         <EntitySearchInput
           label="Search matches" value={query} onChange={setQuery}

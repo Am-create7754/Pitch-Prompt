@@ -329,6 +329,91 @@ def build_leaderboard_spec(metric: str, rows: list[BattingStats] | list[BowlingS
     )
 
 
+def build_dna_profile_spec(dnas: list) -> VisualizationSpec:
+    """Phase 15: one or two players' DNA as PERCENTILES (0-100) on every dimension --
+    a single common scale, so dimensions with different units (strike rate, % of
+    balls, runs per over) can share one chart honestly. Only dimensions with a
+    percentile for every player shown are plotted; the actual value is in the hover
+    label. `dnas` are `dna.model.PlayerDNA` of the SAME role."""
+    dnas = [d for d in dnas if d.eligible]
+    if not dnas:
+        return unsupported_spec("dna_profile", "No player here has enough balls for a DNA profile.")
+    keys = [d.key for d in dnas[0].dimensions if all(_dim(x, d.key) is not None and _dim(x, d.key).percentile is not None for x in dnas)]
+    labels = {d.key: d.label for d in dnas[0].dimensions}
+    series = []
+    for dna in dnas:
+        points = []
+        for key in keys:
+            dim = _dim(dna, key)
+            points.append(SeriesPoint(
+                x=round(dim.percentile, 1), y=labels[key],
+                label=f"{dna.display_name} — {dim.label}: {dim.value:.2f} {dim.unit} ({dim.percentile:.0f}th percentile)",
+            ))
+        series.append(DataSeries(kind="bar", name=dna.display_name, points=points, orientation="h"))
+    noun = "batters" if dnas[0].role == "batting" else "bowlers"
+    return VisualizationSpec(
+        spec_type="dna_profile",
+        title=f"{dnas[0].role.title()} DNA" + (f" — {dnas[0].display_name} vs {dnas[1].display_name}" if len(dnas) > 1 else f" — {dnas[0].display_name}"),
+        subtitle=f"Percentile among {dnas[0].population_size} qualified {noun} (50 = median; a position, not a rating)",
+        x_label="Percentile", y_label="",
+        series=series, category_labels=[labels[k] for k in reversed(keys)],
+        source={"role": dnas[0].role, "population_size": dnas[0].population_size, "samples": {d.display_name: d.sample for d in dnas}},
+    )
+
+
+def _dim(dna, key: str):
+    return next((d for d in dna.dimensions if d.key == key), None)
+
+
+def build_archetype_factor_spec(catalog) -> VisualizationSpec:
+    """Phase 16: every archetype's factor scores (standard deviations from the
+    qualified average -- one common scale), grouped by factor. `catalog` is a
+    `dna.model.ArchetypeCatalog`."""
+    if not catalog.archetypes:
+        return unsupported_spec("archetype_factors", "No archetypes were discovered.")
+    labels = [f.label for f in catalog.archetypes[0].factors]
+    series = [
+        DataSeries(kind="bar", name=a.name, points=[
+            SeriesPoint(x=f.label, y=round(f.score, 2), label=f"{a.name} — {f.label}: {f.score:+.2f} sd ({a.size} players)")
+            for f in a.factors
+        ])
+        for a in catalog.archetypes
+    ]
+    noun = "batters" if catalog.role == "batting" else "bowlers"
+    return VisualizationSpec(
+        spec_type="archetype_factors", title=f"{catalog.role.title()} archetypes — what defines each",
+        subtitle=f"Factor score of each archetype's centre, in standard deviations from the average of {catalog.population_size} qualified {noun}",
+        x_label="", y_label="Standard deviations from average", series=series, category_labels=labels,
+        source={"role": catalog.role, "k": catalog.k, "silhouette_by_k": catalog.silhouette_by_k},
+    )
+
+
+def build_phase_profile_spec(dna) -> VisualizationSpec:
+    """Phase 16: a player's phase strike rate (batting) or economy (bowling) beside
+    the qualified median for that phase -- the same unit throughout. `dna` is a
+    `dna.model.PlayerDNA`; a phase with too few balls is left out, never estimated."""
+    metric = "strike_rate" if dna.role == "batting" else "economy"
+    unit = "Strike rate (runs per 100 balls)" if dna.role == "batting" else "Economy (runs per over)"
+    phases = [("powerplay", "Powerplay"), ("middle", "Middle overs"), ("death", "Death overs")]
+    dims = [(label, _dim(dna, f"{p}_{metric}")) for p, label in phases]
+    dims = [(label, d) for label, d in dims if d is not None and d.value is not None and d.population_median is not None]
+    if not dna.eligible or not dims:
+        return unsupported_spec("phase_profile", "Not enough balls in any phase to chart.")
+    noun = "batters" if dna.role == "batting" else "bowlers"
+    return VisualizationSpec(
+        spec_type="phase_profile", title=f"{dna.display_name} by phase", x_label="Phase", y_label=unit,
+        subtitle=f"Against the median of {dna.population_size} qualified {noun}",
+        series=[
+            DataSeries(kind="bar", name=dna.display_name, points=[
+                SeriesPoint(x=label, y=round(d.value, 2), label=f"{dna.display_name} — {label}: {d.value:.2f} ({d.sample} balls)") for label, d in dims]),
+            DataSeries(kind="bar", name=f"Qualified {noun}' median", points=[
+                SeriesPoint(x=label, y=round(d.population_median, 2), label=f"Median — {label}: {d.population_median:.2f}") for label, d in dims]),
+        ],
+        category_labels=[label for label, _ in dims],
+        source={"role": dna.role, "samples": {label: d.sample for label, d in dims}},
+    )
+
+
 # ---------------------------------------------------------------------------
 # 9. Season trend chart.
 # ---------------------------------------------------------------------------
@@ -352,4 +437,54 @@ def build_season_trend_spec(
         x_label="Season", y_label=metric.replace("_", " ").title(),
         series=[DataSeries(kind="line", name=metric, points=points)],
         category_labels=list(by_season.keys()),
+    )
+
+
+# ---------------------------------------------------------------------------
+# Phase 13: Universal Search proof charts.
+# ---------------------------------------------------------------------------
+
+
+def build_batter_progression_spec(
+    title: str, series: list[tuple[int, int, float | None]], *, checkpoint_balls: int | None = None, subtitle: str | None = None,
+) -> VisualizationSpec:
+    """One batter's innings: cumulative runs (primary axis) and running strike rate
+    (secondary axis) against balls faced -- `series` is exactly
+    `search.temporal.batter_progression`'s output, nothing recomputed. A
+    `checkpoint_balls` marker shows where a checkpoint condition was measured."""
+    if not series:
+        return unsupported_spec("batter_progression", "No deliveries faced by this batter in this innings.")
+    by_ball: dict[int, tuple[int, float | None]] = {}
+    for balls, runs, sr in series:
+        if balls > 0:
+            by_ball[balls] = (runs, sr)
+    runs_points = [SeriesPoint(x=0, y=0)] + [SeriesPoint(x=b, y=r, meta={"strike_rate": round(sr, 1) if sr is not None else None}) for b, (r, sr) in sorted(by_ball.items())]
+    sr_points = [SeriesPoint(x=b, y=round(sr, 1)) for b, (_r, sr) in sorted(by_ball.items()) if sr is not None]
+    annotations = []
+    if checkpoint_balls is not None:
+        annotations.append(Annotation(x=checkpoint_balls, text=f"checkpoint: {checkpoint_balls} balls", kind="turning_point"))
+    return VisualizationSpec(
+        spec_type="batter_progression", title=title, subtitle=subtitle, x_label="Balls faced", y_label="Runs", y2_label="Strike rate",
+        series=[
+            DataSeries(kind="line", name="Runs", points=runs_points, axis="y"),
+            DataSeries(kind="line", name="Strike rate", points=sr_points, axis="y2"),
+        ],
+        annotations=annotations,
+    )
+
+
+def build_threshold_bar_spec(
+    title: str, metric_label: str, rows: list[tuple[str, float]], *, threshold: float | None = None, threshold_label: str | None = None,
+) -> VisualizationSpec:
+    """Horizontal bars of each matched item's measured value for the search's first
+    condition, with the condition's threshold marked -- every bar is visibly on the
+    right side of the line, which is what the search claims."""
+    if not rows:
+        return unsupported_spec("search_threshold", "No results to chart.")
+    points = [SeriesPoint(x=value, y=label, label=f"{label}: {value}") for label, value in rows]
+    annotations = [Annotation(x=threshold, text=threshold_label or f"threshold {threshold}", kind="target")] if threshold is not None else []
+    return VisualizationSpec(
+        spec_type="search_threshold", title=title, x_label=metric_label, y_label="",
+        series=[DataSeries(kind="bar", name=metric_label, points=points, orientation="h")],
+        category_labels=[label for label, _ in rows], annotations=annotations,
     )

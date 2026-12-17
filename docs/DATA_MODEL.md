@@ -310,3 +310,28 @@ shipped, from conflating the two during Phase 4 development).
 - **`Match.overs_scheduled` is not "overs actually bowled"** — ✅ resolved:
   `innings_state.legal_balls_bowled`/`overs_display` is the correct actual-overs
   figure, derived purely from delivery data as originally required.
+
+## Phase 18: international Tests, ODIs and T20Is (confirmed by inspection)
+
+Inspected all 9,992 files of Cricsheet's `tests_json`, `odis_json` and `t20s_json`
+archives (data_version 1.2.0 and 1.3.0) before changing the parser:
+
+| Finding | Handling |
+|---|---|
+| Tests have no `info.overs` (921/921) | `Match.overs_scheduled` is `None` for Tests |
+| `innings.declared: true` (553 Test innings) | `Innings.declared` |
+| `innings.penalty_runs: {"pre": 5}` / `post` (12 innings) -- on no delivery | `Innings.penalty_runs_pre/post`; NOT in `total_runs` (still the pure delivery sum); scorecard total = total_runs + pre + post |
+| `innings.powerplays` on ODIs / T20Is (`[{"from": 0.1, "to": 9.6, "type": "mandatory"}]`; old ODIs also `batting` / `fielding`) | `Innings.powerplays` (raw), used for format phases |
+| `outcome.by: {"innings": 1, "runs": N}` (171 Tests) | `Match.win_by_innings` |
+| `outcome.method`: "D/L", "Awarded" | `Match.outcome_method` (raw); `dls_applied` unchanged |
+| `outcome.result: "draw"` (179 Tests) | already `result_special` |
+| `info.match_type_number` | `Match.match_type_number` |
+| 2 Test innings store `miscounted_overs` balls as a string (`"5"`) | normalized to int at parse (lossless) |
+| 18 T20Is claim `info.overs: 50` but were played over 20 | kept raw; the projection pool only uses innings whose scheduled length is the regulation one |
+| Dismissal kinds `retired not out`, `timed out`, `handled the ball`, `hit the ball twice` | classified in `rules.dismissals` (see ANALYTICS_SPEC "Phase 18: dismissal kinds") |
+| 2,842 women's matches | `gender` is carried everywhere; men and women are never pooled |
+| Up to 8 innings in a T20I (double Super Over) | already supported (innings_number not capped) |
+
+All new fields are additive with defaults, so the IPL dataset and its tests are unchanged.
+The combined database (`data/processed/world/cricket_<stamp>.duckdb`) has the Phase 1-3
+tables with a `format` column, plus `ball_states` (docs/MATCH_CENTRE.md).

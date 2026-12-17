@@ -251,3 +251,78 @@ def test_unsupported_concepts(question, concept):
 def test_malformed(question):
     result = parse(question, None)
     assert result.status == ParseStatus.MALFORMED
+
+
+# --- explicit role words ("batting"/"bowling") are a stat_type slot, not part of a name ---
+
+
+@pytest.mark.parametrize(
+    "question, player, stat_type, season",
+    [
+        ("Virat Kohli batting stats", "virat kohli", StatType.BATTING, None),
+        ("Kohli batting stats", "kohli", StatType.BATTING, None),
+        ("V Kohli batting stats in 2016", "v kohli", StatType.BATTING, "2016"),
+        ("MS Dhoni bowling stats", "ms dhoni", StatType.BOWLING, None),
+        ("batting stats of MS Dhoni", "ms dhoni", StatType.BATTING, None),
+        ("bowling record of RG Sharma", "rg sharma", StatType.BOWLING, None),
+        ("A Kumble bowling stats", "a kumble", StatType.BOWLING, None),  # the initial "A" survives
+    ],
+)
+def test_role_word_is_extracted_not_left_in_the_name(question, player, stat_type, season):
+    result = parse(question, None)
+    assert result.status == ParseStatus.PARSED and result.matched_rule == "player_stats_fallback"
+    assert result.query.intent == QueryIntent.PLAYER_STATS
+    assert result.query.player == player
+    assert result.query.stat_type == stat_type
+    assert result.query.season == season
+
+
+def test_explicit_role_overrides_metric_inference():
+    """An explicit "batting" wins over the bowling-word inference default."""
+    result = parse("MS Dhoni batting stats", None)
+    assert result.query.stat_type == StatType.BATTING
+
+
+# --- leaderboards behind a question lead-in and/or with a phase / season -------------
+
+
+@pytest.mark.parametrize(
+    "question, stat_type, metric, phase, season",
+    [
+        ("Who has the best economy in the death overs?", StatType.BOWLING, "economy", "death", None),
+        ("best economy in the death overs", StatType.BOWLING, "economy", "death", None),
+        ("who has the lowest economy in the powerplay", StatType.BOWLING, "economy", "powerplay", None),
+        ("who has the most runs in 2016", StatType.BATTING, "runs", None, "2016"),
+        ("most runs in 2016", StatType.BATTING, "runs", None, "2016"),
+        ("who has scored the most runs", StatType.BATTING, "runs", None, None),
+        ("which bowler has taken the most wickets", StatType.BOWLING, "wickets", None, None),
+        ("who has the highest strike rate in the death overs", StatType.BATTING, "strike_rate", "death", None),
+    ],
+)
+def test_leaderboard_with_lead_in_phase_or_season(question, stat_type, metric, phase, season):
+    result = parse(question, None)
+    assert result.status == ParseStatus.PARSED and result.matched_rule == "leaderboard"
+    assert result.query.intent == QueryIntent.LEADERBOARD
+    assert result.query.stat_type == stat_type
+    assert result.query.metric == metric
+    assert result.query.phase == phase
+    assert result.query.season == season
+
+
+@pytest.mark.parametrize(
+    "question",
+    [
+        "who has the best",  # a lead-in with no known leaderboard phrase
+        "who has the best death over hitters in the powerplay",  # contradictory phases -- never guessed
+        "who has the most",
+    ],
+)
+def test_question_words_never_become_a_player_name(question):
+    result = parse(question, None)
+    assert result.status != ParseStatus.PARSED or result.query.intent != QueryIntent.PLAYER_STATS
+
+
+def test_existing_phrasings_unchanged():
+    assert parse("MS Dhoni stats", None).query.player == "ms dhoni"
+    assert parse("best economy", None).query.phase is None
+    assert parse("most runs", None).query.metric == "runs"

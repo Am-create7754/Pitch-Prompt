@@ -8,13 +8,18 @@
  * different chart library's prop shape.
  */
 
+// Stadium night (index.css): the categorical slots in their fixed, CVD-validated order
+// (run through the dataviz validator on the #11161f chart surface), and annotation
+// colours that mean the same thing on every chart.
+export const CATEGORICAL = ['#1d9bd1', '#c97a18', '#8a6cf0', '#6f9e18', '#df4f79']
+
 const ANNOTATION_COLORS = {
-  wicket: '#c0392b',
-  phase_boundary: '#95a5a6',
-  collapse: '#e67e22',
-  turning_point: '#8e44ad',
-  target: '#27ae60',
-  note: '#34495e',
+  wicket: '#df4f79',
+  phase_boundary: '#6f798b',
+  collapse: '#f0b03a',
+  turning_point: '#8a6cf0',
+  target: '#a7b0bf',
+  note: '#a7b0bf',
 }
 
 function traceForSeries(series) {
@@ -35,7 +40,10 @@ function traceForSeries(series) {
 
   const mode = series.kind === 'scatter' ? 'markers' : 'lines+markers'
   const fill = series.kind === 'area' ? 'tozeroy' : undefined
-  return { type: 'scatter', x: xs, y: ys, mode, name: series.name, hovertext: hover, hoverinfo: 'text', yaxis, fill }
+  return {
+    type: 'scatter', x: xs, y: ys, mode, name: series.name, hovertext: hover, hoverinfo: 'text', yaxis, fill,
+    line: { width: 2 }, marker: { size: 8, line: { width: 2, color: '#11161f' } },
+  }
 }
 
 function shapesAndAnnotationsFor(spec) {
@@ -44,8 +52,8 @@ function shapesAndAnnotationsFor(spec) {
 
   for (const line of spec.reference_lines || []) {
     if (line.axis === 'y') {
-      shapes.push({ type: 'line', xref: 'paper', x0: 0, x1: 1, yref: 'y', y0: line.value, y1: line.value, line: { dash: 'dash', color: '#27ae60' } })
-      annotations.push({ xref: 'paper', x: 1, y: line.value, text: line.label, showarrow: false, xanchor: 'left', font: { size: 10, color: '#27ae60' } })
+      shapes.push({ type: 'line', xref: 'paper', x0: 0, x1: 1, yref: 'y', y0: line.value, y1: line.value, line: { dash: 'dot', width: 1.5, color: '#a7b0bf' } })
+      annotations.push({ xref: 'paper', x: 1, y: line.value, text: line.label, showarrow: false, xanchor: 'left', font: { size: 10, color: '#a7b0bf' } })
     }
   }
 
@@ -76,11 +84,11 @@ export function specToPlotly(spec, { theme = 'light' } = {}) {
   const data = (spec.series || []).map(traceForSeries)
   const { shapes, annotations } = shapesAndAnnotationsFor(spec)
 
-  const fontColor = theme === 'dark' ? '#eef0f3' : '#14161a'
-  const gridColor = theme === 'dark' ? '#262b34' : '#e2e4e9'
+  const fontColor = theme === 'dark' ? '#a7b0bf' : '#14161a'
+  const titleColor = theme === 'dark' ? '#f2f5f9' : '#14161a'
+  const gridColor = theme === 'dark' ? 'rgba(255,255,255,0.06)' : '#e2e4e9'
 
   const layout = {
-    title: spec.subtitle ? { text: `${spec.title}<br><sup>${spec.subtitle}</sup>` } : { text: spec.title },
     // `automargin` expands the axis to fit its tick labels -- without it, a
     // horizontal bar chart's player-name category labels (the y-axis here) get
     // silently truncated by the fixed left margin below (caught by visually
@@ -90,7 +98,12 @@ export function specToPlotly(spec, { theme = 'light' } = {}) {
     hovermode: 'closest',
     paper_bgcolor: 'transparent',
     plot_bgcolor: 'transparent',
-    font: { color: fontColor, family: 'Inter, system-ui, sans-serif', size: 12 },
+    font: { color: fontColor, family: "'Inter Variable', Inter, system-ui, sans-serif", size: 12 },
+    title: spec.subtitle ? { text: `${spec.title}<br><sup>${spec.subtitle}</sup>`, font: { color: titleColor, size: 15 } } : { text: spec.title, font: { color: titleColor, size: 15 } },
+    colorway: CATEGORICAL,
+    barcornerradius: 4,
+    bargap: 0.28,
+    hoverlabel: { bgcolor: '#171d29', bordercolor: 'rgba(255,255,255,0.16)', font: { color: '#f2f5f9', family: "'Inter Variable', Inter, system-ui, sans-serif", size: 12 } },
     margin: { t: 48, r: 24, b: 44, l: 56 },
     shapes,
     annotations,
@@ -104,6 +117,9 @@ export function specToPlotly(spec, { theme = 'light' } = {}) {
     const isHorizontal = data.some((s) => s.orientation === 'h')
     const axisKey = isHorizontal ? 'yaxis' : 'xaxis'
     layout[axisKey] = { ...layout[axisKey], categoryorder: 'array', categoryarray: spec.category_labels }
+    // Plotly draws a horizontal bar chart's first category at the BOTTOM; a ranking
+    // reads top-down, so #1 (first in category_labels) must sit at the top.
+    if (isHorizontal) layout[axisKey].autorange = 'reversed'
   }
 
   return { data, layout }

@@ -985,6 +985,293 @@ evidence (with a small absolute tolerance for ordinary display rounding — see
 and a "strong" claim resting on a small/unqualified sample. Never a hard block —
 mirrors `ai.agent._grounding_warnings`'s "heuristic warning" philosophy exactly.
 
+## Phase 13: Cricket Detective patterns (implemented)
+
+Source of truth: `ipl_intelligence.search.patterns`. Every pattern is a deterministic
+predicate over Phase 8 `MatchIntelligence` evidence -- no event detection is
+reimplemented. Every threshold is a field of `PatternThresholds` (defaults below),
+validated, and overridable per query (`CricketQuery.pattern_thresholds`). Over numbers
+are 0-indexed; "death" = overs 15-19. Super-over innings never match. `strength` ranks
+results within one pattern; it is never a probability and is not comparable across
+patterns.
+
+| Pattern | Rule (defaults) | Strength |
+|---|---|---|
+| collapse | >= 4 wickets for <= 25 runs (`collapse_min_wickets`, `collapse_max_runs`; Phase 8 sliding wicket-window detection) | wickets / (runs + 1) |
+| recovery | a collapse, and an acceleration swing (3-over window run rate up >= 4.0, `acceleration_min_run_rate_delta`) whose later window starts after the collapse's final over | run-rate rise |
+| collapse_and_recovery | exactly the recovery rule | runs added after the collapse ended |
+| late_collapse | a collapse whose first wicket fell in over >= 15 | as collapse |
+| slow_start_acceleration | an acceleration swing whose slow window starts by over 5 (`slow_start_max_start_over`) at <= 7.0 runs/over (`slow_start_max_run_rate`) | run-rate rise |
+| partnership_rescue | a partnership >= 50 (`rescue_min_partnership_runs`) starting at/after a collapse's last wicket and within 1 over of it (`rescue_max_gap_overs`) | runs / 50 |
+| successful_comeback | the chase was won, the required rate reached >= 11.0 (`comeback_min_required_rate`) and >= 2.0 above its starting value, target / scheduled overs (`comeback_min_rate_rise`) | peak required rate |
+| chase_pressure_spike | two consecutive over-end chase points with required rate rising >= 3.0 (`pressure_spike_min_delta`), both <= 36 | largest rise |
+| close_finish | a tie; or won by <= 5 runs; or by <= 2 wickets; or with <= 2 balls to spare | tie 1.0; runs 1 - m/10; wickets 1 - min(w/3, balls/6) |
+| low_scoring_win | winning total <= 140 (`low_scoring_max_total`) in a completed, non-DLS, full 20-over match | (140 - total) / 140 |
+
+Each match states WHY (`why_matched`: the rule with the measured values), a
+`timeline` of score states (e.g. `42/0 -> 48/4 -> 168/4`), and the batting side's
+`result` ("won", "lost", "tied (won super over)", "no result"). Changes from the
+Phase 13 draft definitions are recorded in `docs/DECISIONS.md` "Phase 13: Detective
+pattern definitions corrected".
+
+### Universal Search condition semantics
+
+- **Wickets before score N** (`Checkpoint.before_score`): wickets down on the last
+  delivery before the score first reached N. A wicket on the delivery that reaches N
+  fell AT N, not before it. If N was never reached, every wicket counts.
+- **State after K overs** (`after_over = K-1`): the running state at the end of that
+  over; for an innings that ended earlier, its final state.
+- **Runs required after K overs**: target - score after that over (floored at 0).
+  "Off the last M overs" assumes 20 scheduled overs.
+- **A batter's checkpoint** (`after_balls = B`): the batter's runs/strike rate on the
+  last delivery with <= B balls faced; `None` (no match) if they never faced B balls.
+- **Chase successful**: innings 2 runs >= target (DLS target when applied).
+- **Result**: relative to the batting side of the innings evaluated (win / loss / tie
+  / no result).
+- **Aggregate rate searches** (batter/bowler strike rate, average, economy) apply
+  `DEFAULT_QUALIFICATIONS` unless the query sets its own volume floor; the applied
+  minimum appears in the interpretation (Minimum sample size policy).
+
+## Phase 15: Player DNA (implemented)
+
+A data-derived profile of HOW a player plays, used to find players with a similar
+style. (Numbered Phase 15 by its brief; this repository has no Phase 14 section.)
+Code: `src/ipl_intelligence/dna/`.
+
+**Source.** Every dimension is a ratio of fields of the existing `BattingStats` /
+`BowlingStats` rows that `batting_leaderboard` / `bowling_leaderboard` compute for
+every player in one grouped query -- overall and with `AnalyticsFilters(phase=...)`
+for each phase (8 queries for both roles, Super Overs excluded, rules-derived legal
+balls / bowler runs / bowler wickets, striker-or-non-striker innings). No new cricket
+aggregation exists in this module (CLAUDE.md rules 1, 14, 15); golden tests cross-check
+each dimension against independent per-player `get_batting_stats` / `get_bowling_stats`
+calls.
+
+**Batting DNA** (12 dimensions):
+
+| Dimension | Definition |
+|---|---|
+| Strike rate | runs per 100 balls faced |
+| Batting average | runs per dismissal (undefined with no dismissals) |
+| Boundary frequency | (fours + sixes) per 100 balls faced |
+| Six share of boundaries | sixes / (fours + sixes) x 100 -- power vs placement |
+| Dot-ball rate | the existing `dot_ball_percentage` |
+| 30+ score rate | `thirties_plus` (inclusive: every innings >= 30) per 100 innings |
+| Conversion of starts | (fifties + hundreds) / `thirties_plus` x 100 -- undefined with no 30+ innings |
+| Powerplay / middle-overs / death-over strike rate | strike rate in that phase; needs >= 60 balls faced in it |
+| Powerplay usage, death-over usage | the phase's balls faced / all balls faced x 100 (an opener's / finisher's signature) |
+
+**Bowling DNA** (10 dimensions): economy; dot-ball rate; boundaries conceded (fours +
+sixes conceded per 100 legal balls); bowling strike rate (legal balls per bowler
+wicket); bowling average; powerplay / middle-overs / death-over economy (each needs
+>= 60 legal balls in the phase); powerplay usage and death-over usage (share of legal
+balls bowled in the phase).
+
+The raw 50+ rate was deliberately not used: average, 30+ rate and 50+ rate move
+together and would triple-weight one idea; conversion captures something distinct.
+"Pressure" is represented by the death-over dimensions -- the analytics filters have no
+chasing / setting split, so no chasing dimension exists (see Limitations).
+
+**Sample-size safeguards.** A DNA needs **500 balls faced** (batting) or **500 legal
+balls bowled** (bowling); below that the player gets no standardized profile, no
+traits, and is never in the similarity population (the response says why, with the
+player's actual sample). A phase-rate dimension needs **60 balls in that phase**,
+otherwise it is missing (with the reason) rather than computed from a handful of balls.
+On the current dataset: 140 qualified batters, 152 qualified bowlers.
+
+**Normalization.** Per role, over qualified players only:
+- *percentile* = share of qualified players with a lower value (ties half) -- a
+  position in the distribution, not a rating; shown in the dimension's own direction
+  ("cheaper than 94%", "faster than 81%");
+- *z* = (value - mean) / population std, clipped to +-3 (0 if the std is 0).
+
+**Similarity.** For two qualified players of the SAME role, over the dimensions both
+have (at least 75% of the role's dimensions, else no score):
+- `similarity` = cosine(z_a, z_b): 1 = same shape of profile (deviating from the
+  qualified average in the same directions), 0 = unrelated, -1 = opposite;
+- `typical_gap` = sqrt(mean((z_a - z_b)^2)), in standard deviations -- the magnitude
+  cosine ignores (a mildly and an extremely aggressive hitter point the same way).
+"Most similar" ranks by similarity, ties by the smaller gap. Batters are only ever
+compared with batters and bowlers with bowlers.
+
+**Explanation (always shown with a score).** Per-dimension contribution to the cosine
+is z_a x z_b / (|z_a| |z_b|). *Shared traits* = up to 3 dimensions with the largest
+positive contribution where both players are >= 0.5 sd from the average on the same
+side; *differences* = up to 2 dimensions with the largest |z_a - z_b| >= 1 sd. Each
+is stated with both players' actual values and the qualified median. A player's own
+*traits* are the dimensions with |z| >= 1, strongest first. A player whose profile is
+close to average on most dimensions (RMS z < 0.5) is flagged: their matches are less
+distinctive.
+
+**Interpretation / limitations.** DNA describes style relative to other qualified IPL
+players, not quality, and a similarity is a style match, never a rating or "X% as
+good". Dimensions are equally weighted; tempo-related dimensions (strike rate, dot
+rate, boundary frequency, the three phase strike rates) are correlated, so tempo
+carries more of the batting similarity than any other idea. Careers are pooled across
+seasons (a player whose style changed is summarized as one profile). No chasing split,
+batting position, bowling type (spin/pace) or fielding -- none is computed or in the
+data (bowling style isn't recorded at all).
+
+## Phase 16: Player archetypes (implemented)
+
+Code: `src/ipl_intelligence/dna/archetypes.py`. Built on the Phase 15 DNA.
+
+**Input.** Every qualified player of the role (500+ balls), as their standardized DNA
+vector (z-scores, clipped +-3). A missing phase dimension counts as 0 (the average)
+for clustering only.
+
+**Clustering.** k-means with k-means++ initialization, a fixed seed (16) and 12
+restarts (lowest within-cluster sum of squares kept), for each k in 4..8; splits whose
+smallest cluster holds fewer than 4% of players are discarded; the chosen k has the
+highest mean silhouette (ties -> smaller k). Fewer than 4 only separates batting order
+(or new ball / death / other); more than 8 leaves clusters of a handful of players.
+On the current data: batting k = 5, bowling k = 4, mean silhouettes 0.20 and 0.23 --
+real tendencies with overlapping edges, not hard types, which is why each player's fit
+is reported (clear, or between two archetypes: the second-nearest centre is within 15%
+of the nearest).
+
+**Factors** (mean of the listed z-scores, sign-adjusted so + reads as the factor):
+- batting: *scoring tempo* (strike rate, boundary frequency, the three phase strike
+  rates, minus dot-ball rate); *six-hitting power* (six share); *consistency*
+  (average, 30+ rate, conversion); *top-order usage* (powerplay share); *late-order
+  usage* (death-over share);
+- bowling: *control* (minus economy, dot-ball rate, minus boundaries conceded, minus
+  the three phase economies); *wicket threat* (minus strike rate, minus average);
+  *new-ball usage*; *death-over usage*.
+
+**Naming rule** (applied to each cluster centre's factors; no cluster or player is
+labelled by hand -- a golden test re-derives every name from its factors):
+- noun -- batting: "opener" if top-order usage >= 0.5 (and >= late-order), "finisher"
+  if late-order usage >= 0.5, else "middle-order batter"; bowling: "new-ball and
+  death-overs bowler" if both usages >= 0.5, "new-ball bowler" / "death-overs bowler"
+  if one is, "middle-overs bowler" if both <= -0.5, else "all-phase bowler";
+- adjective -- the strongest style factor with |score| >= 0.35: tempo +/- "Explosive" /
+  "Steady", power "Power-hitting" / "Placement", consistency "Consistent" / "Cameo",
+  control "Economical" / "Expensive", wicket threat "Wicket-taking" / "Low-threat";
+  none -> "Balanced";
+- "Anchor" (batting): tempo <= -0.4 while consistency is not clearly below average
+  (> -0.35) -- slow scoring not explained by failing;
+- two clusters with the same name get the next-strongest adjective as well.
+
+**Evidence per archetype:** factor scores, defining dimensions (|centre z| >= 0.5) with
+the members' actual mean value vs the qualified median, the 5 members closest to the
+centre, and cohesion (mean member distance to the centre).
+
+## Phase 16: Weakness Hunter (implemented)
+
+Code: `src/ipl_intelligence/dna/weakness.py`. Only players with a DNA for the role are
+assessed; anything below these bars is not reported at all.
+
+| Area | Rule |
+|---|---|
+| Profile | a quality DNA dimension in the bottom quarter (weakness) / top quarter (strength) of qualified players, in its own good direction (strike rate higher, dot rate lower, economy lower, ...). Style dimensions (six share, phase usage) are never strengths or weaknesses. |
+| Phase | the same for the phase strike rate / economy, needing **120 balls in the phase** (the DNA's 60 describes; a weakness claim needs more). |
+| Dismissal types (batting) | a type's share of the player's dismissals vs the pooled share for qualified batters: one-sided binomial test (normal approximation, continuity-corrected) on **30+ dismissals**, **Bonferroni-adjusted across the 6 types (p < 0.05)**, and at least 5 percentage points higher. Counts: `analytics.dismissal_patterns.dismissal_kind_counts` (team wickets by `kind`, `player_out_id`, Super Overs excluded). |
+| Bowler matchups (batting) | dismissed more often by one bowler than by all bowlers: **exact one-sided Poisson test**, 30+ balls and 3+ dismissals, **Bonferroni-adjusted across every bowler faced 30+ times (p < 0.05)** -- bowler-credited dismissals, as in every matchup. |
+| Batter matchups (bowling) | a batter scoring 30%+ faster off the bowler than the bowler's overall runs per 100 balls, over 36+ balls (a gap-and-sample rule: runs per ball have no simple exact test). |
+
+Strength labels: *strong* = bottom/top 10% or adjusted p < 0.01; *moderate* otherwise.
+Every finding states the player's value, its reference, the sample, and (for tests) the
+adjusted p-value. Every report lists what was checked, so "no weakness" reads as
+"checked, none passed". Findings describe; they never state a cause.
+
+**Cross-feature "similar but stronger"** (`dna/crossquery.py`): target = the player's
+most severe weakness that is a DNA dimension (a named area maps to one via the phase
+vocabulary / area words), else -- stated in the result -- their lowest-ranked quality
+dimension; pool = the 25 most similar players (Phase 15); result = those at least 0.5
+standard deviations better on the target, most similar first.
+
+**Limitations.** Opponent-team and venue splits aren't assessed (per-player filtered
+queries cost ~0.5 s per team; see `docs/DECISIONS.md`). No chasing split (no such
+filter). Bowling-side matchups use a gap rule rather than a test. Dismissal types
+compare with qualified batters as a whole, not same-role peers (an opener faces more
+new-ball lbw chances than a finisher). Archetypes are recomputed from the current data
+-- adding seasons can change cluster boundaries and names.
+
+## Phase 17: Research agent definitions (implemented)
+
+Full design: `docs/RESEARCH_AGENT.md`. The definitions a research verdict depends on:
+
+- **Innings in scope**: regular innings of full 20-over matches with a result (win /
+  loss / tie). Rain-reduced chases (target set for fewer than 20 overs) and no-results
+  are excluded. A chase is innings 2. Periods: "after Y" = from (Y+1)-01-01, "since Y" =
+  from Y-01-01, "before Y" = to (Y-1)-12-31 (as Universal Search).
+- **Phase run rate of an innings** = phase runs / (phase legal balls / 6), only when the
+  innings has at least 6 legal balls in that phase. Phase lines come from Match
+  Intelligence over states (rules-derived legal balls and team wickets).
+- **Required run rate after 15 overs** = the Match Intelligence required rate at the end
+  of over 15 of the chase (after over 6 for the powerplay variant).
+- **Chase phase measure verdict**: *supported* if the team is worse than other teams'
+  chases (permutation test, Holm-adjusted across the six measures, p < 0.05) **and**
+  worse in its lost than its won chases (permutation test, p < 0.05, each group >= 5);
+  *mixed* if exactly one holds; otherwise *not supported*. Fewer than 10 chases: every
+  hypothesis *inconclusive*.
+- **Recovered after N early wickets** = the batting side lost at least N wickets inside
+  the phase (default 3 in the powerplay) and won the match. Per team: exact two-sided
+  binomial test against the league rate, Holm-adjusted across teams with at least 8
+  such innings.
+- **On course after 15 overs** = a chase at most 4 wickets down with a required rate of
+  at most 10 runs per over. **Late collapse** = the Cricket Detective `late_collapse`
+  pattern in that chase. Per team: binomial test against the league rate, Holm-adjusted.
+- **Player phase change**: strike rate = 100 x runs / balls in the phase for each period;
+  significance by a permutation test that resamples whole innings; league adjustment
+  multiplies each earlier innings' runs by (league later-period rate / league
+  earlier-period rate) and re-tests. Default split: the first of the player's last
+  three seasons with data.
+- **Team phase weakness**: the team's per-innings phase run rate vs other teams'
+  (permutation test). Candidate players: Phase 16 "similar but stronger" searches for the
+  team's two main batters in the phase (>= 60 balls), squad members excluded.
+- Permutation tests: 4,000 resamples, seed 17, two-sided, p = (count + 1) / (4,000 + 1).
+
+## Phase 18: international formats (implemented)
+
+Full design: `docs/MATCH_CENTRE.md`.
+
+**Dismissal kinds** (rules additions; none occur in the IPL data, so no IPL number moves):
+`retired not out` is NOT a team wicket (like `retired hurt` -- before this, an unrecognized
+kind defaulted to a team wicket, which would have cost a Test side a wicket); `handled the
+ball` and `hit the ball twice` are team wickets not credited to the bowler (Laws 33/34
+before 2017 / Law 34); `timed out` was already classified and is now observed.
+
+**Maiden over** (`rules.overs.is_maiden_over`): a complete over of `balls_per_over` legal
+balls, bowled by one bowler, with zero bowler runs (byes / leg-byes don't spoil it; wides
+and no-balls do). An over shared by two bowlers is nobody's maiden.
+
+**Format phases** (`matchcentre.formats`, overs 1-based here):
+- T20I: powerplay = the first powerplay the source records for the innings (fallback
+  overs 1-6), middle = to over 15, death = 16-20.
+- ODI: powerplay = the first recorded powerplay (fallback overs 1-10), middle = to over 40,
+  death = 41-50. Old ODIs' batting / fielding powerplays don't change these labels.
+- Test: overs 1-20 (new ball), 21-80, 81+ ("second new ball due" -- not recorded when
+  taken). A Super Over is one phase.
+
+**Targets**: limited overs use the source's (DLS-revised) target and its overs; a Test's
+4th innings needs (opponent's total in innings 1-3 − own total in innings 1-3 + 1), totals
+including penalty runs. Follow-on = the same side batting in innings 2 and 3 of a Test.
+
+**Partnerships**: a stand ends at a team wicket or a change of the batting pair; a stand
+interrupted by a retirement keeps the wicket number it was for.
+
+## Phase 18: comparables (implemented)
+
+At the end of each over (limited overs) or every 10 overs of a Test's 4th innings, from
+`ball_states` (state after each legal ball), same format and gender, matches with
+`start_date` < this match's, each past innings counted once (its nearest state):
+
+- **Chase** (limited overs, innings 2 with a target; pool excludes DLS-affected matches,
+  no-results and non-regulation lengths): same wickets in hand, runs needed within ±r and
+  balls left within ±b, windows (5, 6), (10, 12), (15, 18), (25, 30), (40, 48), the first
+  with ≥ 30 innings. Reported: won / lost / tied, win share with a Wilson 95% interval.
+- **Total** (limited overs, innings 1; not for DLS matches): same balls bowled and wickets,
+  score within ±5, 10, 15, 25, 40; the 10th / 50th / 90th percentile of runs added,
+  added to the current score.
+- **Test 4th innings**: same wickets in hand, runs needed within ±r, overs bowled in the
+  match within ±o, windows (15, 30), (30, 60), (50, 90), (80, 120); won / drawn / lost.
+
+Validation (`matchcentre.comparables.backtest`; results in docs/MATCH_CENTRE.md §6): Brier
+score against the base-rate baseline, reliability by 20-point bins, and the share of final
+totals inside the 10th-90th range.
+
 ## Non-negotiable behaviors
 
 - Every function above returns a structured (Pydantic) result, never a formatted string.

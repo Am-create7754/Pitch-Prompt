@@ -680,6 +680,39 @@ the FastAPI backend — Phase 11 does not include a production deployment setup,
 "Scope boundary" in `docs/DECISIONS.md`). `npm run preview` serves that build
 locally for a final check.
 
+### Player DNA (Phase 15)
+
+Each player page has a **Playing DNA** section: batting and/or bowling style
+dimensions (scoring tempo, boundary profile, consistency, phase profile, usage;
+economy, control, wicket-taking, phase economy, usage), each with its percentile
+among qualified players, the player's most distinctive traits, a percentile chart, and
+the most similar qualified players of the same role -- every similarity shown with
+why (shared traits and differences, with both players' actual numbers). Ask supports
+"players similar to V Kohli", "JJ Bumrah's bowling DNA" and "how similar are V Kohli
+and RG Sharma". API: `GET /api/players/{id}/dna` and
+`GET /api/players/{id}/dna/compare/{other_id}?role=batting|bowling`. Definitions and
+safeguards: `docs/ANALYTICS_SPEC.md` "Phase 15: Player DNA".
+
+Phase 16 adds **archetypes** (data-discovered player types, `/archetypes` page and
+`GET /api/archetypes?role=`), a **Strengths and weaknesses** section per player
+(`GET /api/players/{id}/weaknesses`: tested, sample-guarded findings with their evidence)
+and **"similar but stronger"** (`GET /api/players/{id}/similar-stronger?dimension=`). Ask:
+"MS Dhoni's strengths and weaknesses", "what type of player is AB de Villiers", "batting
+archetypes", "players similar to V Kohli but stronger in his weakest area".
+
+### Player photos
+
+Avatars come from a local photo archive (one folder per player, 10-19 photos each).
+Exactly **one** photo per player is copied to `frontend/public/players/<player_id>.jpg`
+and mapped in the generated `frontend/src/assets/playerImages.js`:
+
+```bash
+.venv/Scripts/python.exe scripts/import_player_images.py "<archive>/images"
+```
+
+Folders are mapped to Cricsheet registry ids explicitly (CLAUDE.md rule 13); players
+outside that mapping, or whose photo fails to load, show an initials avatar.
+
 ### Common troubleshooting
 
 | Symptom | Likely cause / fix |
@@ -758,3 +791,108 @@ real-server section (correctness/grounding/deterministic-performance only, faste
 No live OpenAI/Anthropic call is ever required for the suite to run; every
 correctness/grounding/adversarial measurement uses `provider=None` or a scripted
 `FakeProvider`, matching every other automated test in this project.
+
+## Running without AI credits
+
+No AI provider or paid credits are needed for the product's normal use: player stats,
+leaderboards, comparisons, matchups, match investigations, stories and Universal
+Search/Detective are all answered deterministically, and never call the AI provider.
+AI is only tried for a question none of those recognize. If the provider is missing,
+out of credits (HTTP 429 `insufficient_quota`), or unreachable, that question gets a
+plain explanation plus working examples. A short circuit breaker stops repeated calls
+to a failing provider (see `docs/DECISIONS.md` "Ask works without AI credits").
+
+## Daily Matches (Phase 18)
+
+`/daily` -- "The Match Wire": every international Test, ODI and T20I (men's and women's,
+9,992 matches from Cricsheet), analysed after it ends. Each match opens a broadcast-style
+replay: a strip of every delivery you can scrub or play, the scoreboard and batters at the
+crease as of that ball, player cards when a new batter or bowler arrives (career as of the
+day before), synced charts, "what history says" (how earlier matches in the same situation
+finished -- backtested), full scorecards, partnerships and the ground's record.
+
+```bash
+python -m ipl_intelligence.matchcentre build --download   # ~10 min, all three formats
+python -m ipl_intelligence.matchcentre sync               # daily: new matches + stored analyses
+```
+
+To run the sync automatically every day, register `scripts\daily_sync.cmd` with Windows
+Task Scheduler (exact command in `docs/MATCH_CENTRE.md` §3).
+
+Post-match only (Cricsheet publishes after a match ends). Details: `docs/MATCH_CENTRE.md`.
+
+## Research agent (Phase 17)
+
+Ask a multi-part question and get a research report instead of a single number:
+
+- "Why did CSK struggle in away chases after 2020?"
+- "Which teams recovered most often after losing 3 wickets inside the powerplay?"
+- "Was Kohli's improvement in the death overs actually significant compared with his earlier seasons?"
+- "Find teams that looked strong initially but frequently collapsed late in successful-looking chases."
+- "Which players could have solved Mumbai Indians' middle-over weakness based on Player DNA and similarity?"
+
+The agent plans a study (hypotheses, the evidence each needs, tool steps, a budget),
+runs existing deterministic tools, tests each hypothesis (with counter-evidence and
+multiple-comparison correction), and returns: executive finding, plan, findings by
+hypothesis, supporting metrics, counter-evidence, charts, examples, limitations and a
+synthesis tagged OBSERVED / INTERPRETATION / LIMITATION. It works fully without an AI
+provider. In the browser it appears in Ask; the API is `POST /api/research`
+(`{"question": ..., "ai_enabled": true, "max_tool_calls": 16}`). Details:
+`docs/RESEARCH_AGENT.md`.
+
+## Universal Search & Cricket Detective (Phase 13)
+
+Search every innings, chase, spell, partnership and matchup by condition, or find
+matches that fit a named, deterministic pattern. Every result says **why** it matched
+(the rule plus the measured values), and Detective results add a score **timeline**
+(e.g. `7/0 → 7/4 → 145/6`), the batting side's **result**, and a chart with the evidence
+interval highlighted. See `docs/QUERY_ENGINE_SPEC.md` "Phase 13" and
+`docs/ANALYTICS_SPEC.md` "Phase 13: Cricket Detective patterns".
+
+**In the app**: the **Search** page (`/search`) has Universal Search and Detective tabs
+(pattern picker with editable, documented thresholds), removable condition chips, and a
+**Refine** box ("Only after 2020", "Only RCB", "Where 3 wickets fell before 50"). The
+same searches work in **Ask AI** (start with "find/show/list/which ..."), where
+follow-ups refine the previous search.
+
+```text
+Find successful 180+ chases
+Find successful chases where 3 wickets fell before 50
+Find death bowlers with economy below 8
+Find Virat Kohli innings where he was below 100 strike rate after 20 balls but finished above 150
+Find bowlers who dismissed Virat Kohli 5 or more times
+Find matches where a team collapsed but recovered and won
+Find chases with a partnership rescue
+Find close finishes after 2020
+```
+
+**Honesty rules**: every search goes through one deterministic parser and one
+validator. Anything the grammar can't fully explain is declined, never guessed.
+Concepts the data doesn't contain (bowling style, handedness, shot/pitch location, win
+probability, "clutch") are refused with the reason. An ambiguous name ("Kohli", "DC")
+is an error listing the candidates. Zero results is reported as a real, verified empty
+answer. The optional AI parser (OpenAI by default) is used only when deterministic
+parsing fails; it can only produce the same structured query (never SQL), which gets
+the same validation.
+
+**API**: `POST /api/search`, `POST /api/detective` (`{"question": ...}` or
+`{"query": {...}}`, optional `"use_ai": false`), `POST /api/search/refine`
+(`{"query": ..., "text": "Only after 2020"}`), `GET /api/search/capabilities`,
+`GET /api/detective/patterns`.
+
+**Performance**: Detective facts for every match are built once per process with
+batched queries and cached. The API warms this cache at startup in small chunks that
+never block other requests for long (`IPL_SEARCH_WARMUP=0` disables it). Measured
+before/after numbers are in `docs/DECISIONS.md` "Phase 13: batched Detective scan".
+
+**Benchmark**:
+
+```bash
+python -m ipl_intelligence.benchmarks.search
+```
+
+This writes `reports/search_benchmark_report.md`/`.json`: parse success, AST validity,
+execution success, accuracy against independent SQL over the raw tables, false positives
+(every returned Detective item re-checked against raw deliveries), p50/p95 latency, and
+the deterministic vs AI-required share. Add `--ai` for a small live AI-parser sample; it
+is reported as NOT MEASURED if the provider call fails.

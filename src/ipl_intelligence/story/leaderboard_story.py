@@ -69,9 +69,13 @@ def build_leaderboard_story(
     )
 
     leader = rows[0]
-    gap_statement = f"{leader.display_name} leads with {values[0]} {metric.replace('_', ' ')}, qualified under {qualification.describe()}."
+    from ipl_intelligence.story.comparison import _display_number as num
+
+    shown = lambda v: num(v) if isinstance(v, (int, float)) else str(v)  # noqa: E731
+    gap_statement = (f"{leader.display_name} leads on {metric.replace('_', ' ')} with {shown(values[0])}, "
+                     f"qualified under {qualification.describe_words()}.")
     if gap_to_second is not None:
-        gap_statement += f" This leads #2 ({rows[1].display_name}, {values[1]}) by {gap_to_second}."
+        gap_statement += f" That is {shown(gap_to_second)} ahead of #2, {rows[1].display_name} ({shown(values[1])})."
     make_claim(claims, gap_statement, [leaderboard_item.evidence_id])
 
     sections = [
@@ -82,8 +86,8 @@ def build_leaderboard_story(
     if depth != AnswerDepth.QUICK and top3_spread is not None:
         tail_value = values[min(2, len(values) - 1)]
         spread_statement = (
-            f"The gap from #1 ({values[0]}) to #{min(3, len(values))} ({tail_value}) is "
-            f"{top3_spread} -- the field is "
+            f"The gap from #1 ({shown(values[0])}) to #{min(3, len(values))} ({shown(tail_value)}) is "
+            f"{shown(top3_spread)} -- the field is "
             + ("tightly bunched near the top." if top3_spread < 0.15 * abs(values[0] or 1) else "led by a clearer margin at the top.")
         )
         make_claim(claims, spread_statement, [leaderboard_item.evidence_id])

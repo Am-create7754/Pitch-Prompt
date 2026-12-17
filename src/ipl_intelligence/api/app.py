@@ -19,7 +19,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from ipl_intelligence.ai.agent import create_agent
 from ipl_intelligence.api.errors import register_exception_handlers
-from ipl_intelligence.api.routers import ask, compare, health, leaderboards, matches, players
+from ipl_intelligence.api.routers import ask, compare, health, leaderboards, matches, matchcentre, players, research, search
 
 logger = logging.getLogger("ipl_intelligence.api")
 """Phase 12 observability (requirement 20): one structured line per request --
@@ -38,22 +38,101 @@ enterprise security infrastructure), not a public multi-tenant deployment, so a
 small fixed allow-list is enough."""
 
 
+SEARCH_WARMUP_ENV_VAR = "IPL_SEARCH_WARMUP"
+"""Set to "0" to skip the Phase 13 Detective fact-cache warm-up at startup."""
+
+
+def _warm_search_cache(connection: duckdb.DuckDBPyConnection) -> None:
+    """Phase 13: precompute every match's Detective facts once (measured 6-14s for
+    the whole dataset, depending on machine load). Failure only means the first
+    search computes lazily."""
+    from ipl_intelligence.search.patterns import warm_fact_cache
+
+    started = time.perf_counter()
+    try:
+        count = warm_fact_cache(connection)
+        logger.info("search warm-up: %d matches in %.1fs", count, time.perf_counter() - started)
+    except Exception:
+        logger.warning("search warm-up failed; Detective searches will compute lazily", exc_info=True)
+
+
+WARMUP_CHUNK = 100
+"""Matches per warm-up step -- the longest a request can wait behind the warm-up."""
+
+
+async def _warm_search_cache_serialized(app: FastAPI) -> None:
+    """Warms the cache in CHUNKS, each one holding the request lock
+    (`app.state.db_lock`) on the one shared connection in a worker thread -- exactly
+    like a request. `asyncio.Lock` is FIFO, so a request queued meanwhile runs between
+    chunks instead of waiting for the whole build, and a Detective request computes
+    only its still-missing matches (the warm-up then skips them) -- never a duplicate
+    concurrent build. See docs/DECISIONS.md "Phase 13: startup warm-up must be
+    serialized" for the two earlier designs that failed in real use."""
+    from ipl_intelligence.search.patterns import get_match_facts
+
+    started = time.perf_counter()
+    connection = app.state.connection
+    try:
+        # Phase 15: the two Player DNA populations (~1.5 s in total), one lock-held step
+        # per role, so the first DNA request never pays for the cold build.
+        from ipl_intelligence.dna.archetypes import archetype_model
+        from ipl_intelligence.dna.features import population
+
+        for role in ("batting", "bowling"):
+            async with app.state.db_lock:
+                await asyncio.to_thread(population, role, connection)
+            async with app.state.db_lock:  # Phase 16: the role's archetype model (~1-2 s)
+                await asyncio.to_thread(archetype_model, role, connection)
+        logger.info("dna warm-up: %.1fs", time.perf_counter() - started)
+    except Exception:
+        logger.warning("dna warm-up failed; Player DNA will compute lazily", exc_info=True)
+    try:
+        async with app.state.db_lock:
+            ids = await asyncio.to_thread(
+                lambda: [r[0] for r in connection.execute("SELECT match_id FROM matches ORDER BY start_date, match_id").fetchall()]
+            )
+        for start in range(0, len(ids), WARMUP_CHUNK):
+            async with app.state.db_lock:
+                await asyncio.to_thread(get_match_facts, ids[start : start + WARMUP_CHUNK], connection)
+        logger.info("search warm-up: %d matches in %.1fs", len(ids), time.perf_counter() - started)
+    except Exception:
+        logger.warning("search warm-up failed; Detective searches will compute lazily", exc_info=True)
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     processed_dir = Path(os.environ.get("IPL_PROCESSED_DIR", str(DEFAULT_PROCESSED_DIR)))
     db_path = processed_dir / "ipl.duckdb"
     app.state.processed_dir = processed_dir
+    # Phase 18: the all-format international database (its own file; reopened after a sync).
+    from ipl_intelligence.matchcentre.db import WorldDatabase
+
+    app.state.world_db = WorldDatabase(Path(os.environ.get("IPL_WORLD_DIR", "data/processed/world")))
+    # The request lock is created HERE, inside the event loop that will serve every
+    # request -- an asyncio.Lock created at import time binds to whichever loop first
+    # contends for it, which breaks when an app object outlives one loop (e.g. several
+    # TestClient sessions in one test run).
+    app.state.db_lock = asyncio.Lock()
     if db_path.exists():
         app.state.connection = duckdb.connect(str(db_path), read_only=True)
+        # DuckDB draws a console progress bar for multi-second queries (the batched
+        # Detective reconstruction) -- noise in a server log.
+        app.state.connection.execute("SET enable_progress_bar = false")
         app.state.agent = create_agent(app.state.connection, use_ai=True)
     else:
         app.state.connection = None
         app.state.agent = None
+    warmup = None
+    if app.state.connection is not None and os.environ.get(SEARCH_WARMUP_ENV_VAR, "1") != "0":
+        warmup = asyncio.create_task(_warm_search_cache_serialized(app))
     try:
         yield
     finally:
+        if warmup is not None and not warmup.done():
+            await warmup  # never close the connection under a running warm-up thread
         if app.state.connection is not None:
             app.state.connection.close()
+        app.state.world_db.close()
 
 
 def create_app() -> FastAPI:
@@ -66,6 +145,10 @@ def create_app() -> FastAPI:
 
     origins_env = os.environ.get("IPL_API_CORS_ORIGINS")
     allowed_origins = [o.strip() for o in origins_env.split(",")] if origins_env else _DEFAULT_ALLOWED_ORIGINS
+    # Phase 18: a Test's ball-by-ball analysis is ~1-2 MB of JSON; gzip cuts it ~10x.
+    from fastapi.middleware.gzip import GZipMiddleware
+
+    app.add_middleware(GZipMiddleware, minimum_size=2048)
     app.add_middleware(
         CORSMiddleware, allow_origins=allowed_origins, allow_credentials=False,
         allow_methods=["GET", "POST"], allow_headers=["*"],
@@ -73,8 +156,8 @@ def create_app() -> FastAPI:
 
     register_exception_handlers(app)
 
-    db_lock = asyncio.Lock()
-    """Serializes every /api request end to end (route handler included) behind the
+    app.state.db_lock = asyncio.Lock()  # replaced per serving loop in `lifespan`
+    """`app.state.db_lock` serializes every /api request end to end (route handler included) behind the
     shared, process-lifetime DuckDB connection and Agent (`api.app.lifespan`) -- a
     DuckDB connection object is NOT safe for truly concurrent queries from multiple
     threads, and FastAPI dispatches sync route handlers to a thread pool, so two
@@ -94,7 +177,7 @@ def create_app() -> FastAPI:
     async def _serialize_database_access(request: Request, call_next):
         if not request.url.path.startswith("/api/") or request.url.path in ("/api/health",):
             return await call_next(request)
-        async with db_lock:
+        async with request.app.state.db_lock:
             return await call_next(request)
 
     @app.middleware("http")
@@ -125,6 +208,9 @@ def create_app() -> FastAPI:
     app.include_router(matches.router, prefix="/api", tags=["matches"])
     app.include_router(compare.router, prefix="/api", tags=["compare"])
     app.include_router(leaderboards.router, prefix="/api", tags=["leaderboards"])
+    app.include_router(search.router, prefix="/api", tags=["search"])
+    app.include_router(research.router, prefix="/api", tags=["research"])
+    app.include_router(matchcentre.router, prefix="/api", tags=["matchcentre"])
 
     return app
 

@@ -62,10 +62,15 @@ def compare_bowling(
 
 
 def _discover_seasons(con: duckdb.DuckDBPyConnection, player_id: str, player_col_options: tuple[str, ...]) -> list[str]:
+    """The player's seasons in true chronological order: by the date of the season's
+    first match, then by the raw key. `season_start_year` alone TIES for "2009" and
+    "2009/10" (both 2009), which made their order -- and so which seasons a career
+    trend's "first third" contained -- vary between runs (docs/DECISIONS.md "season
+    ordering was non-deterministic")."""
     or_clause = " OR ".join(f"{c} = ?" for c in player_col_options)
     rows = con.execute(
-        f"SELECT DISTINCT season_raw, season_start_year FROM deliveries_resolved "
-        f"WHERE ({or_clause}) AND NOT is_super_over ORDER BY season_start_year",
+        f"SELECT season_raw, MIN(CAST(start_date AS DATE)) AS first_played FROM deliveries_resolved "
+        f"WHERE ({or_clause}) AND NOT is_super_over GROUP BY season_raw ORDER BY first_played, season_raw",
         [player_id] * len(player_col_options),
     ).fetchall()
     return [r[0] for r in rows]
@@ -168,3 +173,25 @@ def bowling_career_vs_season(
         return _query(connection)
     with connect() as con:
         return _query(con)
+
+
+_NON_COMPARABLE_FIELDS = frozenset({"best_bowling_match_id", "best_bowling_innings_number"})
+
+
+def metric_differences(a: BattingStats | BowlingStats, b: BattingStats | BowlingStats) -> dict[str, float | int | None]:
+    """`a - b` for every numeric statistic two same-type stat rows share -- a plain,
+    directly-computed difference (CLAUDE.md rule 19: a metric difference may always be
+    stated; a synthesized "X% better" may not). `None` when either side is undefined
+    (e.g. an average with no dismissals). Identifiers and booleans are excluded."""
+    if type(a) is not type(b):
+        raise ValueError("metric_differences needs two rows of the same stat type")
+    out: dict[str, float | int | None] = {}
+    for name in type(a).model_fields:
+        if name in _NON_COMPARABLE_FIELDS or name.endswith("_id"):
+            continue
+        va, vb = getattr(a, name), getattr(b, name)
+        if isinstance(va, bool) or isinstance(vb, bool):
+            continue
+        if isinstance(va, (int, float)) or isinstance(vb, (int, float)):
+            out[name] = (va - vb) if isinstance(va, (int, float)) and isinstance(vb, (int, float)) else None
+    return out

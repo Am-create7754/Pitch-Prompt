@@ -1,0 +1,15 @@
+.credits-sources { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 12px; margin: 26px 0; }
+.credits-sources div { display: grid; gap: 4px; padding: 16px; border-radius: var(--radius); border: 1px solid var(--pp-line); background: var(--pp-glass); }
+.credits-sources span { color: var(--pp-text-2); font-size: 0.88rem; }
+.credits-bar { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; color: var(--pp-text-3); font-size: 0.85rem; }
+.credits-bar input { flex: 1; max-width: 420px; height: 40px; padding: 0 14px; }
+.credits-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 10px; }
+.credits-list li { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 12px; align-items: center; padding: 10px; border-radius: 12px; border: 1px solid var(--pp-line); background: var(--pp-glass); }
+.credits-list img { width: 56px; height: 56px; object-fit: cover; object-position: 50% 20%; border-radius: 10px; background: var(--pp-ink-2); }
+.credits-list div { display: grid; gap: 2px; min-width: 0; }
+.credits-list a { color: var(--pp-text); text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.86rem; }
+.credits-list a:hover { color: var(--pp-lime); }
+.credits-list small { color: var(--pp-text-3); font-size: 0.72rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.credits-list small a { font-size: inherit; color: var(--pp-text-2); }
+.credits-kind { font-size: 0.6rem; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: var(--pp-lime); }
+.credits-more { color: var(--pp-text-3); font-size: 0.85rem; }

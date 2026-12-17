@@ -84,6 +84,25 @@ class StoryRequest(BaseModel):
     metric: str | None = None
 
 
+class DnaRequest(BaseModel):
+    """A recognized Phase 15 Player DNA question -- "players similar to X", "X's
+    batting DNA", "how similar are X and Y". Like `StoryRequest`, NOT a
+    `StructuredQuery`: names are raw text, resolved later through Phase 5's real
+    `resolve_player` (never a second resolver)."""
+
+    players: list[str]
+    role: str | None = None
+    """"batting" / "bowling" when the question names one; else the player's
+    primary role decides."""
+    mode: str = "dna"
+    """Phase 16: "dna" | "weaknesses" (archetype + strengths/weaknesses) | "stronger"
+    (similar players stronger in the player's weakest / a named area) | "archetypes"
+    (the discovered archetypes of a role; `players` empty)."""
+    area: str | None = None
+    """"stronger" mode: the area text as written ("the death overs"); None = the
+    player's weakest area."""
+
+
 class ParsedQuery(BaseModel):
     """Everything about how one question was interpreted -- the debug/explainability
     contract this phase requires. Always present regardless of `status`."""
@@ -107,6 +126,9 @@ class ParsedQuery(BaseModel):
     """Set only when `status == PARSED` and the question was recognized as a Phase 10
     analytical-story request (see `rules.py`'s "story" family) -- mutually exclusive
     with every other request field."""
+    dna_request: DnaRequest | None = None
+    """Set only when `status == PARSED` and the question was recognized as a Phase
+    15 Player DNA request (see `rules.py`'s "dna" family)."""
     intent_candidates: list[QueryIntent] | None = None
     """Set only when `status == AMBIGUOUS_INTENT` -- every operation the wording could
     plausibly mean."""

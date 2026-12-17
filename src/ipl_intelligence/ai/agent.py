@@ -23,10 +23,11 @@ import duckdb
 
 from ipl_intelligence.ai import config
 from ipl_intelligence.ai.execution import ToolResult, execute_tool
+from ipl_intelligence.ai.dna_tools import DNA_TOOL_NAME, dna_tool_schema, execute_dna_tool
 from ipl_intelligence.ai.investigation_tools import INVESTIGATE_TOOL_NAME, execute_investigate_tool, investigate_tool_schema
 from ipl_intelligence.ai.match_tools import MATCH_TOOL_NAMES, execute_match_tool, match_tool_schemas
 from ipl_intelligence.ai.model import AgentResponse, Route
-from ipl_intelligence.ai.provider import AIProvider, ProviderMessage
+from ipl_intelligence.ai.provider import AIProvider, GuardedProvider, ProviderMessage, UnavailableProvider, describe_provider_error
 from ipl_intelligence.ai.prompts import build_system_prompt
 from ipl_intelligence.ai.session import ConversationSession
 from ipl_intelligence.ai.story_tools import STORY_TOOL_NAME, execute_story_tool, story_tool_schema
@@ -34,16 +35,23 @@ from ipl_intelligence.ai.tools import tool_schemas
 from ipl_intelligence.analytics.matches import MatchNotFoundError
 from ipl_intelligence.investigation.models import InvestigationResult
 from ipl_intelligence.investigation.planner import InvestigationError, investigate
-from ipl_intelligence.nlu.model import InvestigationRequest, ParseStatus, StoryRequest
+from ipl_intelligence.dna.model import DnaComparison, DnaReport, StrongerSearch, WeaknessReport
+from ipl_intelligence.dna.intel import answer as intel_answer
+from ipl_intelligence.dna.service import DnaError, compact_for_ai
+from ipl_intelligence.nlu.model import DnaRequest, InvestigationRequest, ParseStatus, StoryRequest
 from ipl_intelligence.nlu.rules import parse as parse_question
 from ipl_intelligence.nlu.slots import collapse_whitespace, extract_limit, extract_phase, extract_season
-from ipl_intelligence.query_engine.model import QueryResult, QueryStatus, StructuredQuery
+from ipl_intelligence.query_engine.model import QueryErrorCode, QueryResult, QueryStatus, StructuredQuery
 from ipl_intelligence.query_engine.pipeline import execute_query
+from ipl_intelligence.query_engine.resolution import ResolutionStatus, resolve_player
 from ipl_intelligence.story.models import StoryResult, StoryType
+from ipl_intelligence.understanding.interpret import apply_replacements, disambiguate_names, query_player_names, understand
+from ipl_intelligence.understanding.model import Confidence, Interpretation, InterpretationOption
 from ipl_intelligence.story.planner import StoryError, answer_story_request
 from ipl_intelligence.story.weighting import WeightProfileError
 
 MAX_HISTORY_TURNS = 6
+_NOT_FOUND_CODES = frozenset({QueryErrorCode.PLAYER_NOT_FOUND, QueryErrorCode.TEAM_NOT_FOUND, QueryErrorCode.VENUE_NOT_FOUND})
 _FOLLOWUP_FILLERS = frozenset({"what", "about", "and", "how", "then", "also", "now", "in", "at", "the", "?"})
 _NUMBER_RE = re.compile(r"\b\d{2,}\b")
 
@@ -65,6 +73,7 @@ class Agent:
     def ask(self, question: str, session: ConversationSession | None = None) -> AgentResponse:
         session = session if session is not None else ConversationSession()
         start = time.monotonic()
+        self._last_understanding = None
 
         # Tried before the full Phase 6 parse: a terse phase/season/limit-only
         # follow-up ("what about at the death?") would otherwise be swallowed by
@@ -86,13 +95,65 @@ class Agent:
             session.record(question, answer, merged, result)
             return response
 
+        # Phase 13: a terse refinement of the LAST Universal Search/Detective search
+        # ("Only after 2020.") -- tried before the Phase 6 parse for the same reason
+        # `_try_followup` is: it would otherwise be misparsed as a fresh, unrelated
+        # question. Only fires when a search was actually the last thing asked.
+        search_followup = self._try_search_followup(question, session, start)
+        if search_followup is not None:
+            return search_followup
+
+        # Phase 17: a multi-part research question ("why did CSK struggle in chases
+        # after 2020?") goes to the research agent -- tried before the Phase 6 parse,
+        # whose "why did ..." rule would otherwise answer "not implemented".
+        researched = self._try_research(question, session, start)
+        if researched is not None:
+            return researched
+
         parsed = parse_question(question, self.connection)
 
+        # Phase 13 (deterministic-only, never AI here): Phase 6 keeps every question
+        # it confidently recognizes with a REAL rule -- existing behavior never moves
+        # (e.g. "show successful chases above 180" stays a Phase 4 record search).
+        # Universal Search takes a question only when Phase 6 did NOT recognize it,
+        # or matched it only through its last-resort "remaining text looks like a
+        # short name" rule (nlu.rules._try_player_stats_fallback), which would
+        # otherwise turn a novel search into a doomed player-name guess. No leading
+        # "find/show" is required here: the search grammar itself needs a target noun
+        # and must explain every word, so it can't claim a real player question.
+        phase6_confident = parsed.status == ParseStatus.PARSED and parsed.matched_rule not in (None, "player_stats_fallback")
+        if not phase6_confident:
+            early_search = self._try_universal_search(question, session, start, deterministic_only=True, require_command=False)
+            if early_search is not None:
+                return early_search
+            # Query understanding: a loosely-worded question ("how did bumrah do in
+            # the end overs") mapped onto the same validated AST -- executed when one
+            # reading is grounded (HIGH/MEDIUM), clarified when several fit (LOW), and
+            # explained when none does. See ipl_intelligence.understanding.
+            understood = self._try_understanding(question, session, start, parsed)
+            if understood is not None:
+                return understood
+
         if parsed.status == ParseStatus.UNSUPPORTED:
+            # No second (AI-assisted) Universal Search attempt here, deliberately:
+            # Phase 13's deterministic parser already had its chance just above,
+            # BEFORE Phase 6 ran -- a second identical deterministic attempt would
+            # be redundant, and trying the AI-assisted search parser here would
+            # mean a question Phase 6 explicitly flagged as an unsupported CONCEPT
+            # (e.g. "who is the most clutch player ever?" -- a subjective-judgment
+            # question, not a parsing gap) reaches the AI provider, breaking this
+            # project's "a genuinely unsupported concept never reaches AI" guarantee
+            # (see test_ai_agent_routing.py::test_unsupported_concept_never_reaches_ai).
+            # AI-assisted Universal Search parsing is still fully available via the
+            # dedicated `/api/search` endpoint, where invoking it is an explicit,
+            # deliberate choice, not a blanket chat-fallback.
             return self._finish_blocked(
                 question, session, start,
                 f"This isn't something the system currently computes: {parsed.reason}", [parsed.reason or ""],
             )
+
+        if parsed.status == ParseStatus.PARSED and parsed.dna_request is not None:
+            return self._run_dna(question, session, start, parsed.dna_request)
 
         if parsed.status == ParseStatus.PARSED and parsed.story_request is not None:
             return self._run_story(question, session, start, parsed.story_request)
@@ -121,14 +182,34 @@ class Agent:
             return response
 
         if parsed.status == ParseStatus.PARSED:
-            result = execute_query(parsed.query, connection=self.connection)
+            query = parsed.query
+            interpretation = None
+            # An ambiguous player name ("compare kohli and rohit"): use the candidate
+            # with by far the most IPL appearances and say so (MEDIUM), or ask.
+            names = query_player_names(query)
+            resolved = disambiguate_names(question, names, self.connection) if names else None
+            if resolved is not None:
+                replacements, interpretation = resolved
+                if replacements is None:
+                    return self._clarify(question, session, start, interpretation)
+                query = apply_replacements(query, replacements)
+            result = execute_query(query, connection=self.connection)
+            if result.status == QueryStatus.ERROR and result.error is not None and result.error.code in _NOT_FOUND_CODES:
+                # A confident parse whose entity text doesn't exist ("rohit fare" from
+                # "how does rohit fare against narine"): the understanding layer can
+                # often ground the question properly -- or explain what didn't match.
+                understanding = understand(question, self.connection, session.last_query)
+                if understanding.interpretation.confidence in (Confidence.HIGH, Confidence.MEDIUM) and understanding.frame is not None:
+                    return self._run_frame(question, session, start, understanding)
+                if understanding.interpretation.options or understanding.interpretation.needed:
+                    return self._clarify(question, session, start, understanding.interpretation)
             answer = render_result(result)
             tool_result = ToolResult(tool="phase6_parser", arguments={}, ok=result.status == QueryStatus.SUCCESS, query_result=result)
             response = AgentResponse(
                 question=question, route=Route.DETERMINISTIC, answer=answer, tools_executed=[tool_result],
-                duration_seconds=time.monotonic() - start,
+                duration_seconds=time.monotonic() - start, interpretation=interpretation,
             )
-            session.record(question, answer, parsed.query, result)
+            session.record(question, answer, query, result)
             return response
 
         if parsed.status == ParseStatus.AMBIGUOUS_INTENT:
@@ -136,22 +217,170 @@ class Agent:
             answer = f"This could mean more than one thing ({candidates}) and I can't tell which deterministically: {parsed.reason}"
             return self._finish_blocked(question, session, start, answer, [parsed.reason or ""])
 
+        needed = self._last_understanding.interpretation if self._last_understanding is not None else None
         if self.provider is None:
-            answer = (
-                "This question needs AI-assisted interpretation, but no AI provider is configured. "
-                "Set ANTHROPIC_API_KEY or OPENAI_API_KEY (or run the CLI without --ai) to use deterministic questions only."
+            return self._finish_blocked(
+                question, session, start, _ai_unavailable_answer("no AI provider is configured"), ["no AI provider configured"], interpretation=needed,
             )
-            return self._finish_blocked(question, session, start, answer, ["no AI provider configured"])
+
+        unavailable = getattr(self.provider, "unavailable_reason", None)
+        if unavailable:
+            # A recent provider failure tripped the breaker (see ai.provider.GuardedProvider):
+            # answer immediately instead of waiting several seconds for the same error.
+            return self._finish_blocked(question, session, start, _ai_unavailable_answer(unavailable), ["AI provider unavailable"], interpretation=needed)
 
         return self._run_ai(question, session, start)
 
-    def _finish_blocked(self, question: str, session: ConversationSession, start: float, answer: str, warnings: list[str]) -> AgentResponse:
+    def _try_research(self, question: str, session: ConversationSession, start: float) -> AgentResponse | None:
+        from ipl_intelligence.research.planner import detect
+        from ipl_intelligence.research.service import run_research
+
+        if not detect(question):
+            return None
+        # The deterministic planner routed it here; the provider (if usable) is only
+        # asked for the optional grounded summary -- see research.service.
+        report, charts = run_research(question, self.connection, provider=self.provider, allow_ai_planning=False)
+        if report.status == "unsupported":
+            return None
+        if report.status == "needs_input":
+            interp = Interpretation(confidence=Confidence.UNCLEAR, needed=report.executive_finding,
+                                    options=[InterpretationOption(question=q, label=q) for q in report.suggestions[:3]])
+            return self._clarify(question, session, start, interp)
+        answer = render_research(report)
         response = AgentResponse(
-            question=question, route=Route.BLOCKED, answer=answer, warnings=[w for w in warnings if w],
-            duration_seconds=time.monotonic() - start,
+            question=question, route=Route.DETERMINISTIC, answer=answer, duration_seconds=time.monotonic() - start,
+            research=report, research_visualizations=charts, model_calls=report.metrics.llm_calls if report.metrics else 0,
         )
         session.record(question, answer, None, None)
         return response
+
+    def _try_understanding(self, question: str, session: ConversationSession, start: float, parsed) -> AgentResponse | None:
+        """Returns None to leave the question to the existing flow unchanged: a named
+        unsupported concept (which must keep its answer and never reach AI), or a
+        last-resort player-name parse that genuinely resolves ("head stats") when the
+        understanding layer found nothing better."""
+        if parsed.status == ParseStatus.UNSUPPORTED:
+            return None
+        understanding = understand(question, self.connection, session.last_query)
+        interp = understanding.interpretation
+        self._last_understanding = understanding
+        provider_usable = self.provider is not None and not getattr(self.provider, "unavailable_reason", None)
+        # Words the lexicon couldn't place ("... at their peaks", "a full breakdown with
+        # evidence") may carry meaning a grounded reading would drop: an available AI
+        # provider gets the question, with what was retrieved. It can still only call
+        # the same validated tools. Never for a question hinging on data the dataset
+        # doesn't have, and never for an intent the parser already flagged ambiguous.
+        ai_may_help = (
+            provider_usable and not understanding.hard_unavailable and parsed.status != ParseStatus.AMBIGUOUS_INTENT
+            and (understanding.unknown_words or interp.confidence == Confidence.UNCLEAR)
+        )
+        if interp.confidence in (Confidence.HIGH, Confidence.MEDIUM) and understanding.frame is not None and not (ai_may_help and understanding.unknown_words):
+            return self._run_frame(question, session, start, understanding)
+
+        if parsed.status == ParseStatus.PARSED and parsed.query is not None and parsed.query.player:
+            if resolve_player(parsed.query.player, self.connection).status == ResolutionStatus.RESOLVED and not understanding.hard_unavailable:
+                return None  # e.g. "head stats": the last-resort name rule resolved it
+        if ai_may_help:
+            return self._run_ai(question, session, start, context=understanding.context)
+        if interp.confidence == Confidence.UNCLEAR and not understanding.hard_unavailable and not interp.unavailable:
+            # Nothing grounded and no usable AI: the existing "AI unavailable" answer
+            # (with deterministic examples) stays, now with what's needed attached.
+            return None
+        return self._clarify(question, session, start, interp)
+
+    def _run_frame(self, question: str, session: ConversationSession, start: float, understanding) -> AgentResponse:
+        frame, interp = understanding.frame, understanding.interpretation
+        if frame.story is not None:
+            response = self._run_story(question, session, start, frame.story)
+            if response.interpretation is None and response.route != Route.BLOCKED:
+                response.interpretation = interp
+            return response
+        result = execute_query(frame.query, connection=self.connection)
+        answer = render_result(result)
+        tool_result = ToolResult(tool="understanding", arguments={"question": frame.question}, ok=result.status == QueryStatus.SUCCESS, query_result=result)
+        response = AgentResponse(
+            question=question, route=Route.DETERMINISTIC, answer=answer, tools_executed=[tool_result],
+            duration_seconds=time.monotonic() - start, interpretation=interp,
+        )
+        session.record(question, answer, frame.query, result)
+        return response
+
+    def _clarify(self, question: str, session: ConversationSession, start: float, interp: Interpretation) -> AgentResponse:
+        answer = render_interpretation(interp)
+        response = AgentResponse(
+            question=question, route=Route.CLARIFY, answer=answer, interpretation=interp, duration_seconds=time.monotonic() - start,
+        )
+        session.record(question, answer, None, None)
+        return response
+
+    def _finish_blocked(
+        self, question: str, session: ConversationSession, start: float, answer: str, warnings: list[str],
+        interpretation: Interpretation | None = None,
+    ) -> AgentResponse:
+        response = AgentResponse(
+            question=question, route=Route.BLOCKED, answer=answer, warnings=[w for w in warnings if w],
+            duration_seconds=time.monotonic() - start, interpretation=interpretation,
+        )
+        session.record(question, answer, None, None)
+        return response
+
+    def _try_universal_search(self, question: str, session: ConversationSession, start: float, deterministic_only: bool = True, require_command: bool = True):
+        """Phase 13, tried BEFORE the Phase 6 parser -- only acts when
+        `search.parser.parse` (deterministic, no AI) recognizes the question
+        outright. See the call site in `ask()` for why this must come first rather
+        than fall back on `ParseStatus.UNSUPPORTED`: Phase 6's own last-resort
+        "remaining text looks like a short name" rule
+        (`nlu.rules._try_player_stats_fallback`) would otherwise swallow a novel
+        search question as a doomed player-name guess and never reach
+        `ParseStatus.UNSUPPORTED` at all.
+
+        Deliberately NEVER passes `self.provider` to `run_search` (`deterministic_only`
+        always `True` from this call site) -- the AI-assisted search parser must stay
+        reachable only via the dedicated `/api/search` endpoint, an explicit,
+        deliberate choice by a caller already using the search feature. Routing it
+        through the general chat fallback would mean a question Phase 6 explicitly
+        flagged as an unsupported CONCEPT (a subjective-judgment question, not a
+        parsing gap -- e.g. "who is the most clutch player ever?") could reach the AI
+        provider, breaking this project's "a genuinely unsupported concept never
+        reaches AI" guarantee (see
+        test_ai_agent_routing.py::test_unsupported_concept_never_reaches_ai).
+
+        Returns `None` (never `AgentResponse`) when nothing recognized the
+        question -- the caller falls through to Phase 6's own parser unchanged."""
+        from ipl_intelligence.search.parser import parse as search_parse
+        from ipl_intelligence.search.service import run_search
+
+        if search_parse(question, require_command=require_command) is None:
+            return None
+        response = run_search(question=question, connection=self.connection, provider=None)
+        answer = render_search_response(response)
+        agent_response = AgentResponse(
+            question=question, route=Route.DETERMINISTIC, answer=answer, duration_seconds=time.monotonic() - start,
+            warnings=[e.message for e in response.errors] + [w.message for w in response.warnings], search=response.model_dump(mode="json"),
+        )
+        session.record(question, answer, None, None)
+        session.last_cricket_query = response.query
+        return agent_response
+
+    def _try_search_followup(self, question: str, session: ConversationSession, start: float):
+        """Phase 13 brief section 30 -- a terse refinement of the last search."""
+        if session.last_cricket_query is None:
+            return None
+        from ipl_intelligence.search.parser import parse_refinement
+        from ipl_intelligence.search.service import run_search
+
+        refined = parse_refinement(question, session.last_cricket_query)
+        if refined is None:
+            return None
+        response = run_search(query=refined, connection=self.connection, provider=self.provider)
+        answer = render_search_response(response)
+        agent_response = AgentResponse(
+            question=question, route=Route.CONTEXT, answer=answer, duration_seconds=time.monotonic() - start,
+            warnings=[e.message for e in response.errors] + [w.message for w in response.warnings], search=response.model_dump(mode="json"),
+        )
+        session.record(question, answer, None, None)
+        session.last_cricket_query = response.query
+        return agent_response
 
     def _run_investigation(self, question: str, session: ConversationSession, start: float, request: InvestigationRequest) -> AgentResponse:
         """Phase 9: a recognized investigation question routes straight to
@@ -199,6 +428,19 @@ class Agent:
                 answer = "Which match are you asking about? Please name a match, e.g. \"Tell me the story of match 1082591\", first."
                 return self._finish_blocked(question, session, start, answer, ["no match context available for this story"])
 
+        interpretation = None
+        names = [n for n in [*(request.players or []), request.batter, request.bowler] if n]
+        resolved = disambiguate_names(question, names, self.connection) if names else None
+        if resolved is not None:
+            replacements, interpretation = resolved
+            if replacements is None:
+                return self._clarify(question, session, start, interpretation)
+            request = request.model_copy(update={
+                "players": [replacements.get(p, p) for p in request.players] if request.players else request.players,
+                "batter": replacements.get(request.batter, request.batter) if request.batter else None,
+                "bowler": replacements.get(request.bowler, request.bowler) if request.bowler else None,
+            })
+
         try:
             result: StoryResult = answer_story_request(
                 request.story_type, self.connection, question=question, players=request.players, role=request.role,
@@ -212,16 +454,51 @@ class Agent:
         tool_result = ToolResult(tool=STORY_TOOL_NAME, arguments={"story_type": request.story_type.value}, ok=True, story_result=result)
         response = AgentResponse(
             question=question, route=Route.DETERMINISTIC, answer=answer, tools_executed=[tool_result],
-            duration_seconds=time.monotonic() - start, story=result,
+            duration_seconds=time.monotonic() - start, story=result, interpretation=interpretation,
         )
         session.record(question, answer, None, None)
         if match_id is not None:
             session.record_match_context(match_id)
         return response
 
-    def _run_ai(self, question: str, session: ConversationSession, start: float) -> AgentResponse:
-        messages = [ProviderMessage(role="user", content=_build_user_message(question, session))]
-        schemas = tool_schemas() + match_tool_schemas() + [investigate_tool_schema(), story_tool_schema()]
+    def _run_dna(self, question: str, session: ConversationSession, start: float, request: DnaRequest) -> AgentResponse:
+        """Phase 15/16: Player DNA, archetypes, weaknesses and "similar but stronger",
+        fully deterministic (`dna.intel.answer`). Names resolve through the Phase 5
+        resolver; an ambiguous name is settled (or asked about) exactly as for any
+        other question. One player -> their DNA + most similar players; two players ->
+        their DNA side by side (role from the question, else the first player's
+        primary role, else batting)."""
+        names = list(request.players)
+        interpretation = None
+        resolved = disambiguate_names(question, names, self.connection)
+        if resolved is not None:
+            replacements, interpretation = resolved
+            if replacements is None:
+                return self._clarify(question, session, start, interpretation)
+            names = [replacements.get(n, n) for n in names]
+        ids = []
+        for name in names:
+            res = resolve_player(name, self.connection)
+            if res.status != ResolutionStatus.RESOLVED:
+                answer = f"This question could not be answered: No player found matching '{name}'"
+                return self._finish_blocked(question, session, start, answer, [answer])
+            ids.append(res.resolved.id)
+        try:
+            answer, extra = intel_answer(request.mode, ids, request.role, request.area, self.connection)
+        except DnaError as exc:
+            return self._finish_blocked(question, session, start, f"This question could not be answered: {exc}", [str(exc)])
+        tool_result = ToolResult(tool=DNA_TOOL_NAME, arguments={"players": names, "role": request.role, "mode": request.mode}, ok=True,
+                                 dna_result=next(iter(extra.values())))
+        response = AgentResponse(
+            question=question, route=Route.DETERMINISTIC, answer=answer, tools_executed=[tool_result],
+            duration_seconds=time.monotonic() - start, interpretation=interpretation, **extra,
+        )
+        session.record(question, answer, None, None)
+        return response
+
+    def _run_ai(self, question: str, session: ConversationSession, start: float, context: str = "") -> AgentResponse:
+        messages = [ProviderMessage(role="user", content=_build_user_message(question, session, context))]
+        schemas = tool_schemas() + match_tool_schemas() + [investigate_tool_schema(), story_tool_schema(), dna_tool_schema()]
         tools_executed: list[ToolResult] = []
         text: str | None = None
         iterations = 0
@@ -242,7 +519,9 @@ class Agent:
                 # infrastructure problem, not a reason to crash the whole agent --
                 # relay it plainly, with whatever evidence was already gathered, the
                 # same way a missing provider is relayed rather than raised.
-                answer = f"The AI provider returned an error: {exc}"
+                # Never the raw exception text: it can carry the provider's full
+                # response (account/billing URLs, request details).
+                answer = _ai_unavailable_answer(describe_provider_error(exc))
                 response_obj = AgentResponse(
                     question=question, route=Route.BLOCKED, answer=answer, tools_executed=tools_executed,
                     warnings=["AI provider call failed"], iterations=iterations, duration_seconds=time.monotonic() - start,
@@ -258,6 +537,8 @@ class Agent:
                     result = execute_investigate_tool(call.arguments, self.connection)
                 elif call.name == STORY_TOOL_NAME:
                     result = execute_story_tool(call.arguments, self.connection)
+                elif call.name == DNA_TOOL_NAME:
+                    result = execute_dna_tool(call.arguments, self.connection)
                 elif call.name in MATCH_TOOL_NAMES:
                     result = execute_match_tool(call.name, call.arguments, self.connection)
                 else:
@@ -278,9 +559,19 @@ class Agent:
             (t.investigation_result for t in reversed(tools_executed) if t.investigation_result is not None), None
         )
         last_story = next((t.story_result for t in reversed(tools_executed) if t.story_result is not None), None)
+        last_dna = next((t.dna_result for t in reversed(tools_executed) if t.dna_result is not None), None)
+        intel_fields = {}
+        if isinstance(last_dna, WeaknessReport):
+            intel_fields["weakness_report"] = last_dna
+        elif isinstance(last_dna, StrongerSearch):
+            intel_fields["stronger_search"] = last_dna
+        elif isinstance(last_dna, list):
+            intel_fields["archetype_catalogs"] = last_dna
         response_obj = AgentResponse(
             question=question, route=Route.AI, answer=text, tools_executed=tools_executed, warnings=warnings,
             iterations=iterations, duration_seconds=time.monotonic() - start, investigation=last_investigation, story=last_story,
+            dna_report=last_dna if isinstance(last_dna, DnaReport) else None,
+            dna_comparison=last_dna if isinstance(last_dna, DnaComparison) else None, **intel_fields,
             model_calls=model_calls, input_tokens=input_tokens, output_tokens=output_tokens,
         )
         session.record(question, text, None, last_query_result)
@@ -297,8 +588,9 @@ def create_agent(
     connection: duckdb.DuckDBPyConnection, *, use_ai: bool = True, provider: AIProvider | None = None
 ) -> Agent:
     """Builds an `Agent`. When `provider` isn't given: constructs whichever real
-    provider `config.resolve_provider_choice()` selects (Anthropic or OpenAI --
-    whichever has a configured API key; Anthropic wins if both are set), or `None`
+    provider `config.resolve_provider_choice()` selects (`IPL_AI_PROVIDER` if set --
+    "openai" | "anthropic" | "gemini" -- else OpenAI, Anthropic, then Gemini by which
+    key is present), or `None`
     (deterministic-only -- never crashes for lack of a key, per this phase's "no-key"
     requirement) if neither is configured or `use_ai` is False."""
     if provider is None and use_ai:
@@ -311,7 +603,57 @@ def create_agent(
             from ipl_intelligence.ai.openai_provider import OpenAIProvider
 
             provider = OpenAIProvider(api_key=config.get_openai_api_key(), model=config.get_openai_model())
+        elif choice == "gemini":
+            try:
+                from ipl_intelligence.ai.gemini_provider import GeminiProvider
+
+                provider = GeminiProvider(api_key=config.get_gemini_api_key(), model=config.get_gemini_model())
+            except RuntimeError as exc:
+                # Missing SDK or key: keep the deterministic engine up; AI questions get
+                # a clean "unavailable" answer. The message is our own (no secrets).
+                provider = UnavailableProvider(f"the Gemini provider could not be started: {exc}")
+        if provider is not None and not isinstance(provider, UnavailableProvider):
+            provider = GuardedProvider(provider)
     return Agent(connection=connection, provider=provider, max_iterations=config.get_max_iterations())
+
+
+DETERMINISTIC_EXAMPLES = (
+    "Who has the best economy in the death overs?",
+    "Compare V Kohli and RG Sharma",
+    "Who dismissed RG Sharma most?",
+    "Find successful 180+ chases",
+)
+
+
+def _ai_unavailable_answer(reason: str) -> str:
+    """The user-facing message when a question genuinely needs AI interpretation and
+    none is available -- a plain reason, never a raw provider error (no status dump,
+    no account/billing URL), plus questions that work without AI."""
+    examples = "; ".join(f'"{q}"' for q in DETERMINISTIC_EXAMPLES)
+    return (
+        "This question isn't one the deterministic engine recognizes, and AI-assisted interpretation "
+        f"isn't available right now: {reason}. Player stats, leaderboards, comparisons, matchups, "
+        f"match investigations and Universal Search all work without AI -- for example {examples}."
+    )
+
+
+def render_search_response(response) -> str:
+    """Deterministic (no-AI) rendering of a Phase 13 `search.model.SearchResponse`
+    into plain text -- the Universal Search/Detective counterpart to `render_result`.
+    `response` is typed `search.model.SearchResponse` (imported lazily by callers to
+    avoid a module-level Phase 13 dependency in this Phase 7 module)."""
+    if response.errors:
+        return "This search could not be answered: " + "; ".join(e.message for e in response.errors)
+    lines = [f"Interpreted as: {response.interpretation.target.value} where " + "; ".join(response.interpretation.conditions_described or ["(no filters)"])]
+    if response.result_count == 0:
+        lines.append("No results matched this search in the current dataset.")
+        return "\n".join(lines)
+    shown = min(len(response.items), 10)
+    lines.append(f"Found {response.total_count} result(s)" + (f", showing the first {shown}:" if response.total_count > shown else ":"))
+    for item in response.items[:10]:
+        detail = item.summary or ", ".join(f"{m.field}={m.value}" for m in item.metrics)
+        lines.append(f"- {item.display_label}: {detail}")
+    return "\n".join(lines)
 
 
 def render_result(result: QueryResult) -> str:
@@ -486,12 +828,43 @@ def _try_followup(question: str, session: ConversationSession) -> StructuredQuer
     return session.last_query.model_copy(update=updates)
 
 
-def _build_user_message(question: str, session: ConversationSession) -> str:
-    if session.last_query is None:
-        return question
-    context = session.last_query.model_dump(exclude_none=True, exclude={"intent"})
-    note = f"(Context: the previous turn was a {session.last_query.intent.value} query with fields {context}.)\n"
+def _build_user_message(question: str, session: ConversationSession, retrieved: str = "") -> str:
+    """The question plus compact context: the previous turn's query (for follow-ups)
+    and, when the understanding layer ran, what it grounded in the question (dataset
+    names for mentioned entities, mapped terms, candidate readings) -- names and
+    definitions only, never a statistic; every number still comes from a tool."""
+    note = ""
+    if session.last_query is not None:
+        context = session.last_query.model_dump(exclude_none=True, exclude={"intent"})
+        note = f"(Context: the previous turn was a {session.last_query.intent.value} query with fields {context}.)\n"
+    if retrieved:
+        note += f"({retrieved})\n"
     return note + question
+
+
+def render_research(report) -> str:
+    """Plain-text form of a research report (CLI / `answer`); the browser renders the
+    structured report."""
+    lines = [report.executive_finding, ""]
+    for f in report.findings:
+        lines.append(f"[{f.verdict.value.replace('_', ' ')}] {f.statement} — {f.summary}")
+    if report.limitations:
+        lines += ["", "Limitations: " + " ".join(report.limitations[:3])]
+    return "\n".join(lines)
+
+
+def render_interpretation(interp: Interpretation) -> str:
+    """Plain-text form of a clarification (CLI / `answer` field); the browser renders
+    the structured `interpretation` instead."""
+    lines: list[str] = []
+    lines += interp.unavailable
+    if interp.needed:
+        lines.append(interp.needed)
+    if interp.options:
+        lines.append("Did you mean:")
+        lines += [f"  {i}. {o.label} — ask: \"{o.question}\"" for i, o in enumerate(interp.options, 1)]
+    lines += interp.assumptions
+    return "\n".join(lines) or "I couldn't find a question I can answer from the dataset in that."
 
 
 def _summarize_tool_result(result: ToolResult) -> str:
@@ -503,6 +876,10 @@ def _summarize_tool_result(result: ToolResult) -> str:
         # is what the model reasons over. It never receives raw deliveries or the
         # full MatchIntelligence object here.
         return result.investigation_result.model_dump_json()
+    if result.dna_result is not None:
+        # Phase 15: rounded values + the deterministic trait/explanation sentences --
+        # the model describes these, it never computes a DNA number itself.
+        return json.dumps(compact_for_ai(result.dna_result), default=str)
     if result.story_result is not None:
         # Same principle for Phase 10: the compact StoryResult (evidence/claims/
         # dimension results) is what the model reasons over -- never raw career

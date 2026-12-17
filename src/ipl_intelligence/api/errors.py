@@ -14,6 +14,7 @@ from fastapi.responses import JSONResponse
 
 from ipl_intelligence.analytics.db import AnalyticsDataNotReadyError, PlayerNotFoundError
 from ipl_intelligence.analytics.matches import MatchNotFoundError
+from ipl_intelligence.dna.service import DnaError
 from ipl_intelligence.api.models import ApiError, EntityHit
 from ipl_intelligence.investigation.planner import InvestigationError
 from ipl_intelligence.story.planner import StoryError
@@ -60,6 +61,17 @@ def register_exception_handlers(app: FastAPI) -> None:
     async def _match_not_found(request: Request, exc: MatchNotFoundError) -> JSONResponse:
         return _error_response(404, "not_found", str(exc))
 
+    from ipl_intelligence.matchcentre.analysis import MatchNotFound as WorldMatchNotFound
+    from ipl_intelligence.matchcentre.db import WorldDataNotReady
+
+    @app.exception_handler(WorldMatchNotFound)
+    async def _world_match_not_found(request: Request, exc: WorldMatchNotFound) -> JSONResponse:
+        return _error_response(404, "not_found", f"No international match with id {exc} in the dataset.")
+
+    @app.exception_handler(WorldDataNotReady)
+    async def _world_not_ready(request: Request, exc: WorldDataNotReady) -> JSONResponse:
+        return _error_response(503, "data_not_ready", str(exc))
+
     @app.exception_handler(StoryError)
     async def _story_error(request: Request, exc: StoryError) -> JSONResponse:
         code = "ambiguous" if exc.candidates else "unsupported"
@@ -71,6 +83,10 @@ def register_exception_handlers(app: FastAPI) -> None:
         code = "ambiguous" if exc.candidates else "unsupported"
         candidates = [EntityHit(id=c, display_name=c) for c in exc.candidates]
         return _error_response(409 if exc.candidates else 422, code, exc.message, candidates)
+
+    @app.exception_handler(DnaError)
+    async def _dna_error(request: Request, exc: DnaError) -> JSONResponse:
+        return _error_response(422, "unsupported", str(exc))
 
     @app.exception_handler(WeightProfileError)
     async def _weight_profile_error(request: Request, exc: WeightProfileError) -> JSONResponse:

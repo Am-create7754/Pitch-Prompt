@@ -24,6 +24,19 @@ phase's scope to include later-phase work "while you're in there" (`CLAUDE.md` r
 > `src/ipl_intelligence/benchmarks/` (a reproducible correctness/grounding/routing/
 > performance/load benchmark suite, `python -m ipl_intelligence.benchmarks`) and
 > fixing two real bugs the suite found (see `docs/DECISIONS.md` "Phase 12").
+> Phase 13, "Universal Cricket Search + Cricket Detective" (`src/ipl_intelligence/search/`,
+> `/api/search`, `/api/detective`, the frontend Search page), also has no section below;
+> see `docs/QUERY_ENGINE_SPEC.md` "Phase 13" and `docs/DECISIONS.md` "Phase 13".
+> Phase 15, "Player DNA + Similarity Engine" (`src/ipl_intelligence/dna/`,
+> `GET /api/players/{id}/dna`, `GET /api/players/{id}/dna/compare/{other}`, the
+> Player DNA view), was numbered by its brief; there is no Phase 14 section. See
+> `docs/ANALYTICS_SPEC.md` "Phase 15: Player DNA". Phase 16, "Player Archetypes + Weakness
+> Hunter" (`dna/archetypes.py`, `dna/weakness.py`, `dna/crossquery.py`, `/api/archetypes`,
+> `/api/players/{id}/weaknesses`, `/api/players/{id}/similar-stronger`, the Archetypes page):
+> see `docs/ANALYTICS_SPEC.md` "Phase 16". Phase 17, "Autonomous Cricket Research Agent"
+> (`src/ipl_intelligence/research/`, `POST /api/research`, research reports in Ask): see
+> `docs/RESEARCH_AGENT.md`. Phase 18, "Match Centre / Daily Matches" (`src/ipl_intelligence/matchcentre/`,
+> `/api/matchcentre/*`, the `/daily` section): see `docs/MATCH_CENTRE.md`.
 
 ---
 

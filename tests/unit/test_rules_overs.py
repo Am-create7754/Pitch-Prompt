@@ -83,3 +83,13 @@ def test_economy_rate_formula_consistency():
     via_numeric_overs = runs_conceded / legal_balls_to_numeric_overs(legal_balls)
     via_direct_formula = runs_conceded * 6 / legal_balls
     assert via_numeric_overs == pytest.approx(via_direct_formula)
+
+
+def test_is_maiden_over():
+    from ipl_intelligence.rules.overs import is_maiden_over
+
+    assert is_maiden_over(6, 0)                           # six dots (byes allowed: not bowler runs)
+    assert not is_maiden_over(6, 1)                       # a wide or a single spoils it
+    assert not is_maiden_over(5, 0)                       # incomplete over
+    assert not is_maiden_over(6, 0, single_bowler=False)  # shared over
+    assert is_maiden_over(8, 0, balls_per_over=8)         # eight-ball overs

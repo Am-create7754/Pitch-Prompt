@@ -60,3 +60,17 @@ def test_batting_by_season_auto_discovers_seasons(synthetic_analytics_db):
 def test_batting_by_season_rejects_season_in_filters(synthetic_analytics_db):
     with pytest.raises(ValueError):
         batting_by_season("P1", filters=AnalyticsFilters(season="2023"), connection=synthetic_analytics_db)
+
+
+def test_metric_differences_is_a_minus_b_with_undefined_as_none():
+    from ipl_intelligence.analytics.comparisons import metric_differences
+    from ipl_intelligence.analytics.models import BattingStats
+
+    base = dict(matches=10, innings=10, not_outs=0, balls_faced=100, highest_score=50, highest_score_is_not_out=False,
+                average_undefined_reason=None, strike_rate_undefined_reason=None, fours=5, sixes=2, dot_balls=30,
+                dot_ball_percentage=30.0, thirties_plus=1, fifties=1, hundreds=0, meets_qualification=True)
+    a = BattingStats(player_id="a", display_name="A", runs=300, average=30.0, strike_rate=150.0, **base)
+    b = BattingStats(player_id="b", display_name="B", runs=250, average=None, strike_rate=125.5, **base)
+    d = metric_differences(a, b)
+    assert d["runs"] == 50 and d["strike_rate"] == 24.5 and d["average"] is None and d["matches"] == 0
+    assert "player_id" not in d and "meets_qualification" not in d and "display_name" not in d

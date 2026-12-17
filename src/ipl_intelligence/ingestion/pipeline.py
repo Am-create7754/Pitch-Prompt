@@ -47,7 +47,7 @@ class PipelineResult:
     duckdb_path: Path
 
 
-def run_pipeline(raw_dir: Path, processed_dir: Path) -> PipelineResult:
+def run_pipeline(raw_dir: Path, processed_dir: Path, db_filename: str = DUCKDB_FILENAME) -> PipelineResult:
     raw_files = discover_raw_match_files(raw_dir)
     if not raw_files:
         raise PipelineError(
@@ -102,7 +102,7 @@ def run_pipeline(raw_dir: Path, processed_dir: Path) -> PipelineResult:
     }
     parquet_paths = write_parquet(datasets, processed_dir)
 
-    duckdb_path = processed_dir / DUCKDB_FILENAME
+    duckdb_path = processed_dir / db_filename
     build_duckdb(parquet_paths, duckdb_path)
 
     profile = profile_dataset(

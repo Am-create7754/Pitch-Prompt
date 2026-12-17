@@ -45,6 +45,9 @@ class ToolResult(BaseModel):
     story_result: object | None = None
     """Set instead of every other result field for the Phase 10 `story` tool
     (`ai/story_tools.py`). Holds a `story.models.StoryResult`."""
+    dna_result: object | None = None
+    """Set for the Phase 15 `player_dna` tool (`ai/dna_tools.py`). Holds a
+    `dna.model.DnaReport` or `dna.model.DnaComparison`."""
     argument_error: str | None = None
     """Set only when Pydantic argument validation itself failed, before Phase 5 was
     ever reached (unknown tool, wrong types, missing required field)."""

@@ -32,14 +32,36 @@ describe('StructuredAnswer — branches on the contract the backend actually ret
     expect(screen.getByText('V Kohli leads in runs.')).toBeInTheDocument()
   })
 
-  it('renders the plain answer text when neither investigation nor story is present', () => {
+  it('renders a deterministic result as labelled data, never the raw key=value text', () => {
     const response = {
-      route: 'deterministic', answer: 'V Kohli has scored 9336 runs.', metadata: baseMetadata, warnings: [],
+      route: 'deterministic', answer: 'runs=9336, balls_faced=6926', metadata: baseMetadata, warnings: [],
+      investigation: null, story: null, simple_result: { result: { runs: 9336, balls_faced: 6926 } }, visualizations: {},
+    }
+    render(<StructuredAnswer response={response} />)
+    expect(screen.queryByText(/runs=9336/)).toBeNull()
+    expect(screen.getByText('9,336')).toBeInTheDocument()
+    expect(screen.getByText('Balls Faced')).toBeInTheDocument()
+  })
+
+  it('keeps AI prose as an explanation card next to the data', () => {
+    const response = {
+      route: 'ai', answer: 'Kohli has been the more prolific scorer.', metadata: { ...baseMetadata, route: 'ai', ai_used: true }, warnings: [],
       investigation: null, story: null, simple_result: { result: { runs: 9336 } }, visualizations: {},
     }
     render(<StructuredAnswer response={response} />)
-    expect(screen.getByText('V Kohli has scored 9336 runs.')).toBeInTheDocument()
-    expect(screen.getByText('9336')).toBeInTheDocument()
+    expect(screen.getByText('Explanation')).toBeInTheDocument()
+    expect(screen.getByText(/more prolific scorer/)).toBeInTheDocument()
+    expect(screen.getByText('9,336')).toBeInTheDocument()
+  })
+
+  it('shows an unanswered question as a notice card', () => {
+    const response = {
+      route: 'blocked', answer: "This question isn't one the deterministic engine recognizes.", metadata: baseMetadata, warnings: [],
+      investigation: null, story: null, simple_result: null, visualizations: {},
+    }
+    render(<StructuredAnswer response={response} />)
+    expect(screen.getByRole('status')).toHaveTextContent('Not answered')
+    expect(screen.getByRole('status')).toHaveTextContent(/deterministic engine recognizes/)
   })
 
   it('surfaces backend warnings (e.g. an ungrounded AI claim) rather than hiding them', () => {

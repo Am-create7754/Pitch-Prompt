@@ -20,6 +20,21 @@ class Qualification:
     min_legal_balls_bowled: int | None = None
     min_wickets: int | None = None
 
+    def describe_words(self) -> str:
+        """The same thresholds as a reader-facing phrase ("at least 200 balls faced")
+        -- for sentences a user sees (CLAUDE.md rule 20); `describe()` stays the
+        compact form used in evidence and methodology."""
+        parts = []
+        if self.min_innings:
+            parts.append(f"{self.min_innings} innings")
+        if self.min_balls_faced:
+            parts.append(f"{self.min_balls_faced} balls faced")
+        if self.min_legal_balls_bowled:
+            parts.append(f"{self.min_legal_balls_bowled} balls bowled")
+        if self.min_wickets:
+            parts.append(f"{self.min_wickets} wickets")
+        return "at least " + " and ".join(parts) if parts else "no minimum sample"
+
     def describe(self) -> str:
         parts = []
         if self.min_innings:

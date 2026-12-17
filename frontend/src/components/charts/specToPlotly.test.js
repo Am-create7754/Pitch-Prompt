@@ -62,3 +62,16 @@ describe('specToPlotly', () => {
     expect(result.layout.shapes.some((s) => s.type === 'rect' && s.x0 === 16 && s.x1 === 19)).toBe(true)
   })
 })
+
+describe('ranking charts', () => {
+  it('puts #1 at the top of a horizontal bar ranking', () => {
+    const spec = {
+      supported: true, title: 'Leaderboard', x_label: 'Strike rate', y_label: '', category_labels: ['A', 'B', 'C'],
+      series: [{ kind: 'bar', name: 'SR', orientation: 'h', points: [{ x: 228.95, y: 'A' }, { x: 192.99, y: 'B' }, { x: 180.1, y: 'C' }] }],
+    }
+    const { layout } = specToPlotly(spec, { theme: 'dark' })
+    expect(layout.yaxis.categoryarray).toEqual(['A', 'B', 'C'])
+    expect(layout.yaxis.autorange).toBe('reversed')
+    expect(layout.colorway[0]).toBe('#1d9bd1')
+  })
+})

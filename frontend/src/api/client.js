@@ -76,6 +76,16 @@ export const api = {
   searchPlayers: (q, signal) => request('/api/players/search', { params: { q }, signal }),
   playerProfile: (playerId, signal) => request(`/api/players/${encodeURIComponent(playerId)}`, { signal }),
   playerStory: (playerId, params, signal) => request(`/api/players/${encodeURIComponent(playerId)}/story`, { params, signal }),
+  // Phase 15: Player DNA + similar players, and a pairwise DNA comparison.
+  playerDna: (playerId, signal) => request(`/api/players/${encodeURIComponent(playerId)}/dna`, { signal }),
+  compareDna: (playerId, otherId, role, signal) =>
+    request(`/api/players/${encodeURIComponent(playerId)}/dna/compare/${encodeURIComponent(otherId)}`, { params: { role }, signal }),
+  // Phase 16: archetypes, strengths/weaknesses, and "similar but stronger here".
+  playerWeaknesses: (playerId, role, signal) =>
+    request(`/api/players/${encodeURIComponent(playerId)}/weaknesses`, { params: role ? { role } : {}, signal }),
+  similarStronger: (playerId, params, signal) =>
+    request(`/api/players/${encodeURIComponent(playerId)}/similar-stronger`, { params, signal }),
+  archetypes: (role, signal) => request('/api/archetypes', { params: { role }, signal }),
 
   searchMatches: (q, signal) => request('/api/matches/search', { params: { q }, signal }),
   matchDetail: (matchId, signal) => request(`/api/matches/${encodeURIComponent(matchId)}`, { signal }),
@@ -87,4 +97,17 @@ export const api = {
   matchup: (body, signal) => request('/api/matchup', { method: 'POST', body, signal }),
 
   leaderboard: (params, signal) => request('/api/leaderboards', { params, signal }),
+
+  // Phase 13: Universal Search + Cricket Detective. Body is {question} or {query}
+  // (a structured CricketQuery), plus optional use_ai.
+  search: (body, signal) => request('/api/search', { method: 'POST', body, signal }),
+  detective: (body, signal) => request('/api/detective', { method: 'POST', body, signal }),
+  refineSearch: (body, signal) => request('/api/search/refine', { method: 'POST', body, signal }),
+  searchCapabilities: (signal) => request('/api/search/capabilities', { signal }),
+  // Phase 17: the autonomous research agent (also reachable through /api/ask).
+  research: (body, signal) => request('/api/research', { method: 'POST', body, signal }),
+  // Phase 18: Daily Matches -- every international Test / ODI / T20I, analysed after it ends.
+  dailyFeed: (params, signal) => request('/api/matchcentre/feed', { params, signal }),
+  dailyCoverage: (signal) => request('/api/matchcentre/coverage', { signal }),
+  dailyMatch: (matchId, signal) => request(`/api/matchcentre/matches/${encodeURIComponent(matchId)}`, { signal }),
 }

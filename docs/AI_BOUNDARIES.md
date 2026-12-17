@@ -308,6 +308,49 @@ construction (no SQL/Python execution surface, a fixed tool allowlist, a heurist
 grounding check), and Phase 12 is the first phase to demonstrate that with adversarial
 test cases rather than only the absence of a reported problem.
 
+## Phase 15: Player DNA boundaries
+
+- **Every DNA number is deterministic.** Dimensions, percentiles, z-scores and
+  similarities come from `ipl_intelligence.dna` (ratios of existing `analytics`
+  leaderboard rows, standardized across the qualified population). The AI's only path
+  to them is the `player_dna` tool (`ai/dna_tools.py`), which returns values already
+  rounded to 2 decimals plus the deterministic trait/explanation sentences -- so any
+  figure the model repeats is checkable by the grounding warning. The model may
+  describe and organize; it may never compute or estimate a similarity, a percentile
+  or a style label.
+- **No unexplained score.** A similarity is always returned with its definition
+  (cosine of standardized vectors), the typical gap (magnitude), the dimensions that
+  drive it and the ones that differ most, each with both players' actual values. The
+  system prompt forbids restating it as "X% similar" or as a quality verdict.
+- **Phase 16: archetypes and weaknesses are deterministic too.** The `player_dna` tool's
+  `weaknesses` / `stronger` / `archetypes` modes return the clustering, thresholds, tests
+  and adjusted p-values already computed; the model may describe a weakness but never
+  explain its cause, never promote a finding the tool didn't report, and never rename an
+  archetype.
+- **Roles are never mixed.** Batting DNA is compared only with batting DNA, bowling
+  with bowling; players below the sample minimum get no DNA and never appear as a
+  "similar player".
+
+## Phase 17: research agent boundaries
+
+- **The plan is deterministic.** The rules planner picks one of five fixed research
+  designs. Only when it finds none (and AI is enabled) may the model choose a design
+  through one enum-typed tool call; that choice is re-planned by the same deterministic
+  planner, so the model's text never reaches a tool, a filter or SQL.
+- **Tools are an allowlist.** Nine Pydantic-validated adapters over existing modules; no
+  tool accepts SQL, a table or a column name, and an unknown tool or invalid argument is
+  a failed step, never an improvised query.
+- **Evidence and verdicts are deterministic.** Every number, test, p-value and verdict
+  comes from `research.studies` over tool outputs; each evidence item names its tool and
+  plan steps.
+- **The optional AI summary is grounded or dropped.** It sees only the finished report,
+  must use numbers copied from it, and is withheld (with a limitation line) if any number
+  isn't in the evidence. It is capped at 8 s; failure never changes the report.
+- **No causation, no counterfactuals.** Findings describe associations ("coincided with",
+  "was associated with"); "could have solved" questions return measured profile matches
+  plus the limitation that a counterfactual can't be established (CLAUDE.md rules 16-19,
+  pinned by a golden language test).
+
 ## Practical implication for implementation (Phase 7+)
 
 - The `ai` module's prompts, when finally written, must be constructed so that

@@ -324,3 +324,20 @@ def test_phase4_deliberately_impossible_search_proves_absence(con):
 
     results = search_batting_innings(min_runs=200, connection=con)
     assert results == []
+
+
+def test_season_order_is_chronological_and_deterministic():
+    """`2009` and `2009/10` share season_start_year 2009; ordering on that alone made
+    their order vary between runs (seen live: a career story listed 2010 before 2009).
+    Seasons must follow when they were actually played, every time."""
+    from ipl_intelligence.analytics.comparisons import batting_by_season
+
+    con = duckdb.connect(str(DB_PATH), read_only=True)
+    try:
+        orders = {tuple(batting_by_season("ba607b88", connection=con)) for _ in range(5)}
+    finally:
+        con.close()
+    assert len(orders) == 1
+    order = list(orders.pop())
+    assert order[:4] == ["2007/08", "2009", "2009/10", "2011"]
+    assert order.index("2020/21") < order.index("2021")

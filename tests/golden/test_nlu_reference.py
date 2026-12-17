@@ -162,3 +162,47 @@ def test_matchup_discovery(con):
     assert result.result.status == QueryStatus.SUCCESS
     assert result.result.data[0].bowler_display_name == "SP Narine"
     assert result.result.data[0].dismissals == 8
+
+
+# Role-word and question-lead-in phrasings (previously misparsed: "virat kohli batting"
+# / "who has the best" were treated as player names).
+def test_batting_stats_role_word(con):
+    result = ask("Virat Kohli batting stats", connection=con)
+    assert result.result.status == QueryStatus.SUCCESS
+    assert result.result.data.player_id == "ba607b88" and result.result.data.runs == 9336
+
+
+def test_bare_surname_with_role_word_is_ambiguous_not_misnamed(con):
+    """Before the fix the "player" was 'kohli batting' (not found). Now the name is
+    'kohli', which Phase 5 correctly refuses to guess: T Kohli or V Kohli."""
+    result = ask("Kohli batting stats", connection=con)
+    assert result.result.error.code == QueryErrorCode.AMBIGUOUS_PLAYER
+    assert {c.display_name for c in result.result.error.candidates} == {"T Kohli", "V Kohli"}
+
+
+def test_batting_stats_role_word_with_season(con):
+    result = ask("V Kohli batting stats in 2016", connection=con)
+    assert result.result.status == QueryStatus.SUCCESS
+    assert result.result.data.runs == 973
+
+
+def test_bowling_stats_role_word(con):
+    result = ask("Bumrah bowling stats", connection=con)
+    assert result.result.status == QueryStatus.SUCCESS
+    assert result.result.data.display_name == "JJ Bumrah" and result.result.data.wickets > 150
+
+
+def test_who_has_the_best_death_economy_is_a_qualified_leaderboard(con):
+    result = ask("Who has the best economy in the death overs?", connection=con)
+    assert result.parse.matched_rule == "leaderboard"
+    assert result.result.status == QueryStatus.SUCCESS
+    assert result.result.data[0].display_name == "SP Narine"
+    assert all(row.meets_qualification for row in result.result.data)
+    economies = [row.economy for row in result.result.data]
+    assert economies == sorted(economies)
+
+
+def test_who_has_the_most_runs_in_a_season(con):
+    result = ask("who has the most runs in 2016", connection=con)
+    assert result.result.status == QueryStatus.SUCCESS
+    assert result.result.data[0].display_name == "V Kohli" and result.result.data[0].runs == 973

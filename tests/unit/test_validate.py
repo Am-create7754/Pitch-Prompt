@@ -172,7 +172,7 @@ def test_unrecognized_dismissal_kind_is_a_warning_not_fatal():
         innings_number=1,
         delivery_id="m1_1_0",
         dismissal_index=0,
-        kind="timed out",  # valid per Cricsheet's format spec, just not observed in this dataset
+        kind="some future dismissal kind",  # not observed in any Cricsheet pull so far ("timed out" now is: Phase 18)
         player_out="P1",
         fielders=[],
     )

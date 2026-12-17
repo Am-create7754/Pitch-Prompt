@@ -105,3 +105,43 @@
     grid-template-columns: repeat(2, 1fr);
   }
 }
+
+/* ---- player hero (Stadium night) ---- */
+.player-hero {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 28px;
+  padding: 28px clamp(18px, 3vw, 34px);
+  margin-bottom: 26px;
+  border-radius: 24px;
+  border: 1px solid var(--pp-line-strong);
+  background: radial-gradient(700px 260px at 0% 0%, rgba(198, 255, 61, 0.12), transparent 70%), var(--pp-glass-strong);
+  overflow: hidden;
+  isolation: isolate;
+}
+.player-hero-backdrop {
+  position: absolute;
+  inset: -40px;
+  z-index: -1;
+  background-size: cover;
+  background-position: center 20%;
+  filter: blur(40px) saturate(140%);
+  opacity: 0.28;
+}
+.player-hero-portrait { position: relative; border-radius: 50%; padding: 5px; background: conic-gradient(from 200deg, var(--pp-lime), var(--pp-cyan), var(--pp-lime)); box-shadow: 0 0 60px -10px rgba(198, 255, 61, 0.55); animation: pp-rise var(--dur-3) var(--ease-out) both; }
+.player-hero-portrait .player-avatar { border: 4px solid var(--pp-black); display: flex; }
+.player-hero-name { margin: 10px 0 16px; font-size: clamp(2.4rem, 6vw, 4.6rem); }
+.player-hero-stats { display: flex; flex-wrap: wrap; gap: 10px; margin: 0; }
+.player-hero-stats div { min-width: 104px; padding: 10px 14px; border-radius: 12px; background: rgba(7, 9, 13, 0.55); border: 1px solid var(--pp-line); }
+.player-hero-stats dt { font-size: 0.64rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--pp-text-3); }
+.player-hero-stats dd { margin: 4px 0 0; font-family: var(--font-display); font-size: 1.8rem; font-weight: 800; line-height: 1; }
+.player-section h2 { font-family: var(--font-display); font-size: 1.7rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.01em; }
+@media (max-width: 640px) {
+  .player-hero { grid-template-columns: minmax(0, 1fr); justify-items: start; gap: 16px; }
+  .player-hero-portrait .player-avatar { width: 104px !important; height: 104px !important; }
+  .player-hero-stats div { min-width: 0; flex: 1 1 40%; }
+}
+.player-hero-credit { display: inline-block; margin-top: 10px; font-size: 0.66rem; color: var(--pp-text-3); text-decoration: none; }
+.player-hero-credit:hover { color: var(--pp-lime); }

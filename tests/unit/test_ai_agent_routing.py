@@ -26,7 +26,9 @@ def test_simple_deterministic_question_never_calls_ai(synthetic_analytics_db):
 def test_complex_question_invokes_ai_path(synthetic_analytics_db):
     provider = FakeProvider(script=[ProviderResponse(text="Here is a synthesized answer.")])
     agent = Agent(connection=synthetic_analytics_db, provider=provider, max_iterations=4)
-    response = agent.ask("Compare Player One and Player Two at their peaks")
+    # Words no lexicon term or dataset entity explains ("tight finishes") -> the AI
+    # route, when a provider is usable (a grounded reading would drop them).
+    response = agent.ask("Compare Player One and Player Two in tight finishes")
     assert response.route == Route.AI
     assert len(provider.calls) == 1
     assert response.answer == "Here is a synthesized answer."
@@ -45,18 +47,23 @@ def test_ambiguous_intent_never_reaches_ai(resolution_db):
     provider = FakeProvider(script=[ProviderResponse(text="should never be reached")])
     agent = Agent(connection=resolution_db, provider=provider, max_iterations=4)
     response = agent.ask("MS Dhoni vs Zzznotarealname")
-    assert response.route == Route.BLOCKED
+    # Asked back (what didn't match, and how players are named) -- still never AI.
+    assert response.route == Route.CLARIFY
     assert provider.calls == []
+    assert "zzznotarealname" in response.interpretation.needed
 
 
 def test_entity_ambiguity_stays_deterministic_and_lists_candidates(resolution_db):
     provider = FakeProvider(script=[ProviderResponse(text="should never be reached")])
     agent = Agent(connection=resolution_db, provider=provider, max_iterations=4)
     response = agent.ask("Kohli stats")
-    assert response.route == Route.DETERMINISTIC
+    # `resolution_db` has no deliveries, so neither Kohli dominates by appearances:
+    # nothing is executed or guessed -- one option per candidate, never AI.
+    assert response.route == Route.CLARIFY
     assert provider.calls == []
-    assert response.tools_executed[0].query_result.error.code == QueryErrorCode.AMBIGUOUS_PLAYER
-    assert "V Kohli" in response.answer and "T Kohli" in response.answer
+    assert response.tools_executed == []
+    questions = [o.question for o in response.interpretation.options]
+    assert any("V Kohli" in q for q in questions) and any("T Kohli" in q for q in questions)
 
 
 def test_zero_result_operation_is_not_treated_as_an_error(synthetic_analytics_db):
@@ -71,8 +78,12 @@ def test_zero_result_operation_is_not_treated_as_an_error(synthetic_analytics_db
 def test_no_provider_configured_blocks_ai_needing_question_without_crashing(synthetic_analytics_db):
     agent = Agent(connection=synthetic_analytics_db, provider=None, max_iterations=4)
     response = agent.ask("Compare Player One and Player Two at their peaks")
-    assert response.route == Route.BLOCKED
-    assert "no ai provider" in " ".join(response.warnings).lower() or "AI" in response.answer
+    # "at their peaks" is grounded (each player's career story shows the peak
+    # seasons) but could mean either player or a plain comparison: asked, not guessed.
+    assert response.route == Route.CLARIFY
+    assert response.tools_executed == []
+    labels = " ".join(o.label for o in response.interpretation.options)
+    assert "Player One's batting career story" in labels and "Player Two's batting career story" in labels
 
 
 def test_malformed_question_with_provider_routes_to_ai(synthetic_analytics_db):

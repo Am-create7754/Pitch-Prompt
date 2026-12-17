@@ -24,7 +24,7 @@ import re
 import duckdb
 
 from ipl_intelligence.investigation.models import InvestigationType
-from ipl_intelligence.nlu.model import InvestigationRequest, MatchIntelligenceRequest, ParsedQuery, ParseStatus, StoryRequest
+from ipl_intelligence.nlu.model import DnaRequest, InvestigationRequest, MatchIntelligenceRequest, ParsedQuery, ParseStatus, StoryRequest
 from ipl_intelligence.story.models import AnswerDepth, StoryType
 from ipl_intelligence.nlu.slots import (
     collapse_whitespace,
@@ -121,11 +121,46 @@ _LEADERBOARD_AT_VENUE_RE = re.compile(rf"^(?P<phrase>{_LEADERBOARD_ALT})\s+at\s+
 _LEADERBOARD_EXACT_RE = re.compile(rf"^(?P<phrase>{_LEADERBOARD_ALT})$")
 
 
+_LEADERBOARD_LEAD_IN_RE = re.compile(
+    r"^(?:who|which\s+(?:player|batter|batsman|bowler|batters|batsmen|bowlers|players))\s+"
+    r"(?:(?:has|have|had|is|are|was)\s+)?"
+    r"(?:(?:got|scored|taken|took|hit|bowled|made|claimed)\s+)?"
+    r"(?:the\s+)?"
+)
+"""A question lead-in in front of a leaderboard phrase: "who has the best economy",
+"which bowler has taken the most wickets", "who has scored the most runs"."""
+_DANGLING_PREPOSITION_RE = re.compile(r"\s+(?:in|during|at|over|across|for)(?:\s+the)?$")
+"""Left behind when a season/phase slot is cut from the END of a question ("most
+runs in 2016" -> "most runs in")."""
+
+
 def _try_leaderboard(text: str, ctx: _Context) -> StructuredQuery | _Ambiguous | None:
+    """An exact leaderboard phrase ("best economy", "most runs") -- optionally
+    behind a question lead-in ("who has the ...") and/or followed by a phase ("... in
+    the death overs"). The phrase itself must still match `LEADERBOARD_PHRASES`
+    exactly once the lead-in and slots are removed: no other wording is guessed."""
+    extracted_phase = None
     match = _LEADERBOARD_AT_VENUE_RE.match(text) or _LEADERBOARD_EXACT_RE.match(text)
     if match is None:
-        return None
+        # "best qualified death-over bowlers": hyphenated compounds read as spaced
+        # words, and "qualified" is a no-op -- every rate leaderboard already applies
+        # its default qualification (analytics.qualification.DEFAULT_QUALIFICATIONS).
+        cleaned = collapse_whitespace(re.sub(r"\bqualified\b", " ", re.sub(r"(?<=[a-z])-(?=[a-z])", " ", text)))
+        if cleaned != text:
+            match = _LEADERBOARD_AT_VENUE_RE.match(cleaned) or _LEADERBOARD_EXACT_RE.match(cleaned)
+            text = cleaned
+    if match is None:
+        stripped = _LEADERBOARD_LEAD_IN_RE.sub("", text, count=1)
+        extracted_phase, stripped = extract_phase(stripped)
+        stripped = _DANGLING_PREPOSITION_RE.sub("", collapse_whitespace(stripped))
+        if stripped == text:
+            return None
+        match = _LEADERBOARD_AT_VENUE_RE.match(stripped) or _LEADERBOARD_EXACT_RE.match(stripped)
+        if match is None:
+            return None
     stat_type, metric, implied_phase = _LEADERBOARD_PHRASE_MAP[match.group("phrase")]
+    if implied_phase and extracted_phase and implied_phase != extracted_phase:
+        return None  # "best death over hitters in the powerplay" -- contradictory, don't guess
     venue = match.groupdict().get("venue")
     return StructuredQuery(
         intent=QueryIntent.LEADERBOARD,
@@ -133,7 +168,7 @@ def _try_leaderboard(text: str, ctx: _Context) -> StructuredQuery | _Ambiguous |
         metric=metric,
         venue=venue.strip() if venue else None,
         season=ctx.season,
-        phase=implied_phase or ctx.phase,
+        phase=implied_phase or extracted_phase or ctx.phase,
         min_sample_size=ctx.min_sample,
         ranking=Ranking(metric=metric, limit=ctx.limit or 10),
     )
@@ -238,6 +273,12 @@ def _try_compare(text: str, ctx: _Context) -> StructuredQuery | _Ambiguous | Non
         if match is None:
             continue
         a, b = strip_fillers(match.group("a").strip()), strip_fillers(match.group("b").strip())
+        # "compare bumrah and kumar bowling" / "compare bowling of bumrah and kumar":
+        # a role word at either end is the stat_type slot, never part of a name.
+        role_b, b = _extract_role(b)
+        role_a, a = _extract_role(a)
+        if role_a and role_b and role_a != role_b:
+            return None
         if not (_looks_like_a_name(a) and _looks_like_a_name(b)):
             # A qualifier survived filler-stripping (e.g. "...and Rohit at their
             # peaks") -- this needs interpretation ("each player's best season")
@@ -246,7 +287,7 @@ def _try_compare(text: str, ctx: _Context) -> StructuredQuery | _Ambiguous | Non
             return None
         return StructuredQuery(
             intent=QueryIntent.COMPARE_PLAYERS, players=[a, b],
-            stat_type=_infer_stat_type(text), season=ctx.season, phase=ctx.phase,
+            stat_type=role_a or role_b or _infer_stat_type(text), season=ctx.season, phase=ctx.phase,
         )
     return None
 
@@ -280,6 +321,7 @@ def _try_matchup_discovery(text: str, ctx: _Context) -> StructuredQuery | _Ambig
 # ---------------------------------------------------------------------------
 
 _VS_RE = re.compile(r"\bvs\.?\b|\bversus\b|\bagainst\b")
+_VS_TRAILING_RE = re.compile(r"(?:\s+(?:head[\s-]to[\s-]head|h2h|matchup|match-up|battle|contest|rivalry|record|stats|numbers))+$")
 
 
 def _try_vs_clause(text: str, ctx: _Context) -> StructuredQuery | _Ambiguous | None:
@@ -287,7 +329,10 @@ def _try_vs_clause(text: str, ctx: _Context) -> StructuredQuery | _Ambiguous | N
     if match is None:
         return None
     left = strip_fillers(text[: match.start()].strip())
-    right = strip_fillers(text[match.end() :].strip())
+    # "kohli vs bumrah head to head": trailing matchup wording is never part of the
+    # name -- left in, the resolver's surname rule read "head" as TM Head.
+    right = strip_fillers(_VS_TRAILING_RE.sub("", text[match.end() :].strip()))
+    role, left = _extract_role(left)  # "bumrah bowling vs mi": role slot, not part of the name
     if not left or not right or not _looks_like_a_name(left):
         # `right` is deliberately NOT checked here -- it's validated by actually
         # resolving it below, which is a stronger check than a name-shape heuristic.
@@ -301,9 +346,11 @@ def _try_vs_clause(text: str, ctx: _Context) -> StructuredQuery | _Ambiguous | N
     if team_resolution.status != ResolutionStatus.NOT_FOUND:
         return StructuredQuery(
             intent=QueryIntent.PLAYER_VS_TEAM, player=left, opponent_team=team_text,
-            stat_type=_infer_stat_type(text), season=ctx.season, phase=ctx.phase,
+            stat_type=role or _infer_stat_type(text), season=ctx.season, phase=ctx.phase,
         )
 
+    if role is not None:
+        return None  # "X bowling vs <player>" isn't a batter-vs-bowler matchup phrasing
     player_resolution = resolve_player(right, ctx.connection)
     if player_resolution.status != ResolutionStatus.NOT_FOUND:
         return StructuredQuery(intent=QueryIntent.MATCHUP, batter=left, bowler=right, season=ctx.season, phase=ctx.phase)
@@ -327,6 +374,7 @@ def _try_player_at_venue(text: str, ctx: _Context) -> StructuredQuery | _Ambiguo
     if match is None:
         return None
     player, venue = match.group("player").strip(), match.group("venue").strip()
+    role, player = _extract_role(player)
     if not (_looks_like_a_name(player) and _looks_like_a_name(venue)):
         # e.g. "compare kohli and rohit at their peaks" would otherwise match this
         # generic "X at Y" pattern with venue="their peaks" -- decline instead of
@@ -334,7 +382,7 @@ def _try_player_at_venue(text: str, ctx: _Context) -> StructuredQuery | _Ambiguo
         return None
     return StructuredQuery(
         intent=QueryIntent.PLAYER_AT_VENUE, player=player, venue=venue,
-        stat_type=_infer_stat_type(text), season=ctx.season, phase=ctx.phase,
+        stat_type=role or _infer_stat_type(text), season=ctx.season, phase=ctx.phase,
     )
 
 
@@ -366,12 +414,41 @@ def _looks_like_a_name(text: str) -> bool:
     return bool(_PLAUSIBLE_NAME_RE.match(text)) and not (set(text.split()) & _NON_NAME_WORDS)
 
 
+_ROLE_WORDS = {"batting": StatType.BATTING, "bowling": StatType.BOWLING}
+_FALLBACK_NON_NAME_WORDS = _NON_NAME_WORDS | frozenset(
+    {"who", "whom", "whose", "which", "what", "most", "least", "lowest", "highest", "top", "worst", "has", "have", "had"}
+)
+"""A question word or a ranking word is never part of a player name -- without this,
+"who has the best economy in the death overs" reached the fallback as the "player"
+'who has the best'. Kept separate from `_NON_NAME_WORDS` so other families' name
+checks are unchanged."""
+
+
+def _extract_role(remainder: str) -> tuple[StatType | None, str]:
+    """An explicit "batting"/"bowling" at either end of the name span ("virat kohli
+    batting stats", "bowling record of bumrah") is a stat_type slot, not part of the
+    name. Fillers are re-stripped afterwards ("batting stats of kohli" -> "kohli")."""
+    role = None
+    tokens = remainder.split()
+    while tokens and tokens[-1] in _ROLE_WORDS and role in (None, _ROLE_WORDS[tokens[-1]]):
+        role = _ROLE_WORDS[tokens.pop()]
+    while tokens and tokens[0] in _ROLE_WORDS and role in (None, _ROLE_WORDS[tokens[0]]):
+        role = _ROLE_WORDS[tokens.pop(0)]
+    if role is None:
+        return None, remainder
+    return role, strip_fillers(" ".join(tokens))
+
+
 def _try_player_stats_fallback(text: str, ctx: _Context) -> StructuredQuery | _Ambiguous | None:
     metric, remainder = extract_metric_phrase(text)
     remainder = strip_fillers(collapse_whitespace(remainder))
-    if not remainder or not _PLAUSIBLE_NAME_RE.match(remainder):
+    role, remainder = _extract_role(remainder)
+    if not remainder or not _PLAUSIBLE_NAME_RE.match(remainder) or set(remainder.split()) & _FALLBACK_NON_NAME_WORDS:
         return None
-    stat_type = StatType.BOWLING if metric in BOWLING_ONLY_METRIC_WORDS or _infer_stat_type(text) == StatType.BOWLING else StatType.BATTING
+    if role is not None:
+        stat_type = role
+    else:
+        stat_type = StatType.BOWLING if metric in BOWLING_ONLY_METRIC_WORDS or _infer_stat_type(text) == StatType.BOWLING else StatType.BATTING
     return StructuredQuery(
         intent=QueryIntent.PLAYER_STATS, player=remainder, stat_type=stat_type, season=ctx.season, phase=ctx.phase,
     )
@@ -517,8 +594,8 @@ _STORY_COMPARE_RES = [
 ]
 
 _STORY_CAREER_RES = [
-    re.compile(r"^tell me (?P<a>.+?)'s (?:ipl )?career story$"),
-    re.compile(r"^(?P<a>.+?)'s (?:ipl )?career story$"),
+    re.compile(r"^tell me (?P<a>.+?)'s (?:ipl )?(?:(?P<role>batting|bowling) )?career story$"),
+    re.compile(r"^(?P<a>.+?)'s (?:ipl )?(?:(?P<role>batting|bowling) )?career story$"),
     re.compile(r"^story of (?P<a>.+?)'s career$"),
     re.compile(r"^how did (?P<a>.+?) evolve across (?:ipl )?seasons$"),
     re.compile(r"^when was (?P<a>.+?) at (?:his|her|their) best$"),
@@ -563,7 +640,10 @@ def _try_story(normalized: str) -> StoryRequest | None:
         a = strip_fillers(match.group("a").strip())
         if not _looks_like_a_name(a):
             return None
-        return StoryRequest(story_type=StoryType.PLAYER_CAREER, depth=_story_depth(normalized), players=[a])
+        return StoryRequest(
+            story_type=StoryType.PLAYER_CAREER, depth=_story_depth(normalized), players=[a],
+            role=match.groupdict().get("role") or "batting",
+        )
 
     for pattern in _STORY_MATCHUP_RES:
         match = pattern.match(normalized)
@@ -590,6 +670,95 @@ def _try_story(normalized: str) -> StoryRequest | None:
     return None
 
 
+# ---------------------------------------------------------------------------
+# Phase 15: Player DNA family -- "players similar to X", "X's batting DNA", "how
+# similar are X and Y". Tried first: "similar"/"dna"/"plays like" never belong to any
+# older family's question shapes.
+# ---------------------------------------------------------------------------
+
+_ROLE_ALT = r"(?:(?P<role>batting|bowling|batter|batters|bowler|bowlers)\s+)?"
+_DNA_SINGLE_RES = [
+    re.compile(r"^(?:show |what is |what's |give me )?(?:the )?(?P<a>.+?)'s " + _ROLE_ALT + r"(?:dna|playing style|style profile)$"),
+    re.compile(r"^(?:show |give me )?(?:the )?" + _ROLE_ALT + r"(?:dna|playing style|style profile) (?:of|for) (?P<a>.+?)$"),
+    re.compile(r"^(?:which |show |find )?(?:the )?(?:players|" + r"(?P<role2>batters|bowlers)" + r")? ?(?:most )?(?:similar to|like) (?P<a>.+?)$"),
+    re.compile(r"^who (?:is|are) (?:most )?similar to (?P<a>.+?)$"),
+    re.compile(r"^who (?:plays|bats|bowls) (?:most )?like (?P<a>.+?)$"),
+    re.compile(r"^(?:find )?(?:players|batters|bowlers) who (?:play|bat|bowl) like (?P<a>.+?)$"),
+    re.compile(r"^similar players to (?P<a>.+?)$"),
+]
+_DNA_PAIR_RES = [
+    re.compile(r"^how similar (?:is|are) (?P<a>.+?) (?:and|to) (?P<b>.+?)$"),
+    re.compile(r"^compare (?:the )?" + _ROLE_ALT + r"(?:dna|playing style) of (?P<a>.+?) and (?P<b>.+?)$"),
+    re.compile(r"^compare (?P<a>.+?) and (?P<b>.+?) " + _ROLE_ALT + r"(?:dna|playing styles?)$"),
+    re.compile(r"^(?P<a>.+?) vs\.? (?P<b>.+?) " + _ROLE_ALT + r"(?:dna|playing styles?)$"),
+]
+_DNA_ROLE = {"batting": "batting", "batter": "batting", "batters": "batting", "bowling": "bowling", "bowler": "bowling", "bowlers": "bowling"}
+
+
+_WEAKEST_AREA_RE = re.compile(
+    r"^(?:(?:his|her|their|the) )?(?:weak(?:est)?|worst) (?:area|spot|point|link|phase|part(?: of (?:his|her|their) game)?)$"
+    r"|^(?:his|her|their) weak(?:ness|nesses)$"
+)
+_DNA_STRONGER_RE = re.compile(
+    r"^(?:find |show |which |who are )?(?:the )?(?:players|batters|bowlers)? ?(?:(?:most )?similar to|like) (?P<a>.+?) but "
+    r"(?:stronger|better) (?:in|at|on|with) (?P<area>.+)$"
+)
+_DNA_WEAKNESS_RES = [
+    re.compile(r"^(?:what are |show |show me |find )?(?:the )?(?P<a>.+?)'s " + _ROLE_ALT + r"(?:strengths and )?(?:weaknesses|weakness|weak (?:areas|spots|points))$"),
+    re.compile(r"^(?:what are |show |show me |find )?(?:the )?" + _ROLE_ALT + r"(?:strengths and )?(?:weaknesses|weak (?:areas|spots|points)) (?:of|for) (?P<a>.+?)$"),
+    re.compile(r"^(?:what are |show |show me )?(?:the )?(?P<a>.+?)'s strengths$"),
+    re.compile(r"^where (?:does|do) (?P<a>.+?) struggle$"),
+    re.compile(r"^what (?:type|kind|sort) of (?:player|batter|bowler|cricketer) is (?P<a>.+?)$"),
+    re.compile(r"^what(?:'s| is) (?P<a>.+?)'s " + _ROLE_ALT + r"archetype$"),
+    re.compile(r"^what " + _ROLE_ALT + r"archetype is (?P<a>.+?)$"),
+    re.compile(r"^(?P<a>.+?)'s " + _ROLE_ALT + r"archetype$"),
+]
+_DNA_ARCHETYPES_RE = re.compile(
+    r"^(?:list |show |show me |what are )?(?:the |all )?(?:ipl )?" + _ROLE_ALT + r"(?:player )?(?:archetypes|player types)$"
+)
+
+
+def _try_dna(normalized: str) -> DnaRequest | None:
+    if match := _DNA_ARCHETYPES_RE.match(normalized):
+        role = match.groupdict().get("role")
+        return DnaRequest(players=[], role=_DNA_ROLE.get(role) if role else None, mode="archetypes")
+    if match := _DNA_STRONGER_RE.match(normalized):
+        a = strip_fillers(match.group("a").strip())
+        if not _looks_like_a_name(a):
+            return None
+        area = match.group("area").strip()
+        return DnaRequest(players=[a], mode="stronger", area=None if _WEAKEST_AREA_RE.match(area) else area)
+    for pattern in _DNA_WEAKNESS_RES:
+        match = pattern.match(normalized)
+        if match is None:
+            continue
+        a = strip_fillers(match.group("a").strip())
+        if not _looks_like_a_name(a):
+            return None
+        role = match.groupdict().get("role")
+        return DnaRequest(players=[a], role=_DNA_ROLE.get(role) if role else None, mode="weaknesses")
+    for pattern in _DNA_PAIR_RES:
+        match = pattern.match(normalized)
+        if match is None:
+            continue
+        a, b = strip_fillers(match.group("a").strip()), strip_fillers(match.group("b").strip())
+        if not (_looks_like_a_name(a) and _looks_like_a_name(b)):
+            return None
+        role = match.groupdict().get("role")
+        return DnaRequest(players=[a, b], role=_DNA_ROLE.get(role) if role else None)
+    for pattern in _DNA_SINGLE_RES:
+        match = pattern.match(normalized)
+        if match is None:
+            continue
+        a = strip_fillers(match.group("a").strip())
+        if not _looks_like_a_name(a):
+            return None
+        groups = match.groupdict()
+        role = groups.get("role") or groups.get("role2")
+        return DnaRequest(players=[a], role=_DNA_ROLE.get(role) if role else None)
+    return None
+
+
 def parse(raw_text: str, connection: duckdb.DuckDBPyConnection) -> ParsedQuery:
     """Deterministically parse one question into a `ParsedQuery`. Requires a live
     connection because entity-type disambiguation (`_try_vs_clause`) consults Phase
@@ -599,6 +768,13 @@ def parse(raw_text: str, connection: duckdb.DuckDBPyConnection) -> ParsedQuery:
     if not normalized:
         return ParsedQuery(
             status=ParseStatus.MALFORMED, raw_text=raw_text, normalized_text=normalized, reason="empty question"
+        )
+
+    dna_request = _try_dna(normalized)
+    if dna_request is not None:
+        return ParsedQuery(
+            status=ParseStatus.PARSED, raw_text=raw_text, normalized_text=normalized, dna_request=dna_request,
+            matched_rule="dna", extracted={"players": str(dna_request.players), **({"role": dna_request.role} if dna_request.role else {})},
         )
 
     story_request = _try_story(normalized)

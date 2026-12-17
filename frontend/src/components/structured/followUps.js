@@ -29,6 +29,17 @@ export function suggestFollowUps(response) {
     return suggestions
   }
 
+  if (response.search && !response.search.errors?.length && response.search.result_count > 0) {
+    // Phase 13 search follow-ups -- each is a refinement `search.parser.parse_refinement`
+    // understands, applied to the previous structured query (never a new guess).
+    const q = response.search.query
+    const suggestions = []
+    if (!q.date_from && !q.season) suggestions.push('Only after 2020')
+    if (q.innings == null && ['match', 'innings', 'team_innings'].includes(q.target)) suggestions.push('Only chases')
+    if (response.search.total_count > 5) suggestions.push('Top 5')
+    return suggestions
+  }
+
   if (response.story?.story_type === 'player_career') {
     return [`Tell me the story of this match`]
   }

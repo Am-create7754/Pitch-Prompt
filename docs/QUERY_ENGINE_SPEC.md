@@ -486,3 +486,193 @@ resolution.resolve_player` every other module uses — never a second resolver.
 Ambiguity (ambiguous or unresolvable player) raises `story.planner.StoryError` with
 the real candidate list where applicable, surfaced to the user exactly like a Phase 5
 `AMBIGUOUS_*`/Phase 9 `InvestigationError`.
+
+
+## Phase 13: Universal Search + Cricket Detective (`ipl_intelligence.search`)
+
+```
+question --> parser.detect_unsupported / parser.parse (deterministic) --+
+         \-> ai_parser (optional, OpenAI by default) ------------------+--> validator.validate_query --> executor --> SearchResponse
+follow-up -> parser.parse_refinement(previous CricketQuery) ------------+       (the SAME gate for both)
+```
+
+**The AST** (`search/model.py`, `CricketQuery`): `target` (match, innings,
+team_innings, player_innings, batter, bowler, matchup, partnership), `role`
+(batting/bowling), `conditions` (each `field` / `op` (= != > >= < <= between in) /
+`value` / optional `checkpoint`), one `logic` (and/or), scope filters (`player`,
+`batter`, `bowler`, `team`, `opponent_team`, `venue`, `season`, `phase`, `date_from`,
+`date_to`, `innings`), Detective fields (`pattern`, `pattern_thresholds`,
+`min_pattern_strength`), `sort` and `limit` (<= 100). A `Checkpoint` sets exactly one
+of `after_balls` (a batter's balls faced), `after_over` / `at_over` (0-indexed), or
+`before_score` (wickets only).
+
+**Supported conditions**: `search/registry.py` is the single source of truth (served at
+`GET /api/search/capabilities`): target_runs, runs, wickets, result, chase_successful,
+required_run_rate, runs_required (checkpoint required), balls_faced, strike_rate,
+economy, legal_balls, runs_conceded, average, fours, sixes, hundreds, fifties, innings,
+matches, dismissals, balls -- each with its allowed targets, operators, value type and
+role. Which scope filters each target honors is `validator.FILTER_SUPPORT`; anything
+else is rejected, never silently ignored.
+
+**Deterministic parser** (`search/parser.py`): a small compositional grammar, not a
+sentence list. It strips a leading command, extracts slots anywhere in the question
+(Detective phrase; dates -- "after 2020" = from 2021-01-01, "since 2020" = from
+2020-01-01, "in 2020" = that season; phase; chasing / batting first; "against X"; team
+vocabulary; "at <venue>"; "innings by <player>"; "top N"; "sorted by X"), finds the
+target noun (which can imply conditions: "successful 180+ chases", "centuries",
+"five-wicket hauls", "century partnerships"), then parses every remaining clause with
+one comparison grammar ("economy below 8", "at least 100 runs", "took 5+ wickets", "4
+wickets fell before 50", "needed 50+ off the last 4 overs", "was below 100 strike rate
+after 20 balls ... finished above 150", "and won"). A bare count means "at least"
+("took 5 wickets"); "40 off 15 balls" means at most 15 balls. **If any meaningful word
+is unexplained, it declines** rather than guessing. Named-but-unsupported concepts
+(bowling style, handedness, shot/pitch location, delivery types, win probability,
+subjective judgments, player roles, fielding, toss/weather) are rejected with the
+reason and never sent to the AI.
+
+**Follow-ups** (`parse_refinement`): "Only after 2020", "Only RCB", "Where 3 wickets
+fell before 50", "in 2019", "top 5", "sorted by target", "remove the team filter", "all
+seasons" modify the previous structured query. A date replaces a season and vice versa;
+a condition on an already-constrained field + checkpoint replaces it; others are added.
+`/api/ask` keeps the last search per session and clears it as soon as any other kind of
+question is answered.
+
+**AI-assisted parser** (`search/ai_parser.py`): consulted ONLY when deterministic
+parsing fails, a provider is configured (OpenAI by default), and the caller allows it
+(`use_ai`). ONE tool call whose schema IS the `CricketQuery` JSON schema -- the model
+can't return SQL, and its output goes through the same validator. A provider failure is
+a structured `ai_parser_unavailable` error naming a secret-free reason (e.g.
+"RateLimitError (insufficient_quota)"). `/api/ask`'s search routing never uses the AI
+parser.
+
+**Safety model**: no SQL is ever built from a field or a value. Fields are registry
+names read through hardcoded getters; the only SQL is fixed text with bound parameters
+(season, dates, venue, team-id lists). Entity text is resolved through the Phase 5
+resolvers (ambiguous is an error, never a guess). Bounded work: <= 8 conditions, <= 4
+checkpoints, limit <= 100, a `required_run_rate` condition rebuilds at most 400
+candidate matches (`executor.MAX_RRR_SCAN`), entity text <= 100 chars, questions <= 500
+chars.
+
+**Scope semantics**: a match-level search evaluates all conditions on ONE innings; a
+match qualifies if any innings passes them all. `team` scopes to that team's batting
+innings (for Detective: the side the pattern happened to; close finishes: "played in").
+"RCB"-style abbreviations covering one documented franchise rename match both names
+for row-level searches only.
+
+**API** (`api/routers/search.py`): `POST /api/search` and `POST /api/detective` take
+`{"question": ...}` or `{"query": CricketQuery}` (+ `use_ai`); `/api/detective` reports
+a non-pattern question as an error. `GET /api/search/capabilities` (conditions, patterns
+with thresholds, example searches) and `GET /api/detective/patterns`. `SearchResponse`:
+`query` (normalized AST), `interpretation` (one human line per condition/filter,
+resolved entities, applied minimum sample, `source` = deterministic | ai_assisted),
+`result_count`, `total_count` (before `limit`; a `truncated` warning when they differ),
+`items` (label, `summary`, `why_matched`, `timeline`, `result`, metrics,
+`navigation_target`, `pattern_strength`), `evidence` (`investigation.models.EvidenceItem`),
+`visualizations` (keyed `"<evidence_id>:<spec_type>"`, referenced by each evidence
+item's `visualization_ref`), `warnings`, `errors`.
+
+**Visualizations prove results**: Detective items get the chart named by the pattern
+(score progression for collapses/recovery/acceleration/low-scoring wins, chase pressure
+for comeback/spike/close finish, partnerships for a rescue) for the top 3 results, with
+the evidence interval drawn as a band in that chart's own x-units (legal balls on the
+score chart, overs on the chase chart) -- the same numbers as `highlight_range`. Match
+searches chart the top result (checkpoint markers on the score chart; chase pressure for
+chase conditions), batter checkpoint searches get a batter-progression chart, aggregate
+searches a threshold bar chart.
+
+**Limitations**: one logic operator per query (no nested and/or); "off the last N
+overs" assumes a 20-over chase; checkpoints are over-end or ball-count granular;
+fielding, roles, bowling style and ball/shot location aren't searchable (not in the
+data); the cold whole-dataset Detective build takes 6-14 s once per process (the API
+warms it at startup); phrasings outside the grammar need the AI parser.
+
+## Query understanding and clarification (`ipl_intelligence.understanding`)
+
+```
+question -> Phase 6 parse -- confident? ------------------------------> execute (unchanged)
+                          \- not confident -> Universal Search claims it? -> search (unchanged)
+                                           \-> understanding.understand:
+                                                 analyze   (lexicon terms, seasons, player/team/venue
+                                                            mentions via the Phase 5 resolvers,
+                                                            pronoun -> previous player)
+                                                 frames    (grounded readings: a StructuredQuery /
+                                                            StoryRequest of an existing shape +
+                                                            a canonical question)
+                                                 confidence
+               HIGH   -> execute the frame (nothing extra shown)
+               MEDIUM -> execute the frame + interpretation ("I interpreted your question as ...",
+                         assumptions, Yes / Not quite -> alternatives)
+               LOW    -> route "clarify": 2-3 "Did you mean" options, nothing executed
+               UNCLEAR-> explain what's missing / not in the data; with a usable AI provider and
+                         nothing hard-unavailable, the AI route gets the question + retrieved context
+```
+
+**Only where the fixed-phrase parser isn't confident.** Every question it recognizes
+with a real rule keeps its exact behavior; understanding runs after Universal Search
+has had its turn. Two additions touch confident parses: an ambiguous player name (see
+below) and a confident parse whose entity text doesn't exist ("rohit fare" from "how
+does rohit fare against narine") -- that one is handed to understanding instead of
+ending in "not found".
+
+**Retrieval, not a vector store.** The context layer is the dataset's own identity
+tables (through `resolve_player` / `resolve_team` / `resolve_venue` -- never a second
+resolver, CLAUDE.md rule 13), the `analytics.phases` boundaries, the leaderboard
+metric sets, and a hand-authored lexicon (`understanding/lexicon.py`): phase wording
+("end overs", "last few overs", "first six overs"), metric wording ("maximums",
+"tons", "scalps", "run getters", "runs per over", "most expensive"), role nouns,
+ranking words, comparison / matchup / dismissal / career-story / peak cues, and data
+the dataset can't provide (ball speed, line and length, shot direction, bowling
+style, batting hand, auction, biography, weather, captaincy) or doesn't compute yet
+(fielding, toss, player of the match). Unit tests pin that every lexicon metric and
+phase is one the engine computes. No SQL is built from the question.
+
+**Grounded readings.** One player -> stats (or matchup discovery for "dismissed /
+troubled / got out to", career story for "career / journey / peak / prime"); two
+players -> comparison or head-to-head (by cue); player + team / venue -> player vs
+team / at venue; no entity + a ranking word -> leaderboard. The ranking direction
+follows the wording per metric ("best economy" ascending, "most expensive" economy
+descending, "fewest" / "most" literal) and is left unset when it equals the metric's
+default. A named player's stat type is: an explicit role word, else the metric's
+discipline, else the player's **primary role** (below), else batting.
+
+**Confidence.**
+- HIGH: every content word explained by an exact mapping, no default or choice made.
+- MEDIUM: one reading, but it needed an approximation (a non-exact lexicon term), a
+  data-based choice (primary role, which "Kohli"), a pronoun, or it left out exactly
+  one unexplained word -- each stated in `assumptions`.
+- LOW: two or more readings fit equally (a role with no metric: "best batters"; an
+  ambiguous metric word: "boundaries"; two players with no cue; a name no candidate
+  dominates; a second name that couldn't be matched; two or more unexplained words).
+- UNCLEAR: no grounded reading -- `needed` says what to add; `unavailable` says why the
+  data can't answer (an unknown season, team results, a missing dimension).
+A question hinging on missing data is never executed as some other question and never
+handed to an AI provider; the nearest grounded readings are offered instead.
+
+**Canonical questions round-trip.** Every executed reading and every option carries a
+canonical question that the pipeline itself understands with HIGH confidence and the
+same query (tests/golden/test_understanding_reference.py), so choosing an option just
+asks that question again through parse -> AST -> validation -> execution.
+
+**Routing signals from the data (never shown as statistics).** `entities.player_facts`
+(one cached aggregate over the rules-derived `deliveries_resolved` columns, Super Overs
+excluded): matches in which a player batted (striker or non-striker) or bowled, balls
+faced, legal balls bowled.
+- *Primary role*: bowling if legal balls bowled >= 2x balls faced, batting if the
+  reverse, otherwise none (both disciplines).
+- *Dominant candidate* for an ambiguous name: >= 20 matches and >= 3x every other
+  candidate's; otherwise the user chooses. Candidates sharing a display name (the
+  "Harmeet Singh" case) are never told apart by name -- the pipeline's own ambiguity
+  answer stands.
+
+**AI route.** When a provider is usable, a question with words the lexicon couldn't
+place (or with no grounded reading at all) goes to the AI route with the retrieved
+context appended (dataset names for the mentioned entities, mapped terms, candidate
+readings, unavailable dimensions -- names and definitions only). The AI can still only
+call the validated tools. Never for missing data, an invalid season, team results, or
+an intent the parser flagged ambiguous.
+
+**Response contract.** `AgentResponse.interpretation` / `AskResponse.interpretation`:
+`confidence`, `interpreted_as`, `canonical_question`, `assumptions`, `options`
+(`question` + `label`), `unavailable`, `needed`. New route `clarify` (nothing
+executed). The Ask page renders MEDIUM as a note under the answer with Yes / Not quite,
+and `clarify` as option cards (`InterpretationPanel.jsx`).

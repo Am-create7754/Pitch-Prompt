@@ -110,6 +110,29 @@ def _boundary_percentage(stats: BattingStats) -> float | None:
     return round((stats.fours + stats.sixes) / stats.balls_faced * 100, 2)
 
 
+_SCOPE_LABELS = (
+    ("season", "season"), ("phase", "phase"), ("team_id", "team"), ("opponent_team_id", "against"),
+    ("venue_id", "venue"), ("match_id", "match"), ("date_from", "from"), ("date_to", "to"),
+)
+
+
+def _describe_scope(filters: AnalyticsFilters) -> str:
+    """The filters a comparison ran under, as a reader-facing phrase ("all IPL matches"
+    or "season 2016, phase death") -- never the dataclass repr."""
+    parts = [f"{label} {str(getattr(filters, field)).replace('_', ' ')}" for field, label in _SCOPE_LABELS if getattr(filters, field) is not None]
+    overs = "Super Overs included" if filters.include_super_overs else "Super Overs excluded"
+    return f"{', '.join(parts) if parts else 'all IPL matches'} ({overs})"
+
+
+def _display_number(value: float | int) -> str:
+    """A metric value as a reader sees it in a claim sentence: whole numbers exact
+    (9336, not 9336.0), everything else to 2 decimals (40.42, not 40.41558441558441).
+    Display only -- the unrounded values stay in the evidence (`dim.metric_values`)."""
+    if isinstance(value, float) and not value.is_integer():
+        return f"{value:.2f}"
+    return str(int(value))
+
+
 def _dimension_claim(claims: list[Claim], dim: DimensionResult) -> Claim:
     pretty = dim.dimension.replace("_", " ")
     if dim.leader is None:
@@ -120,8 +143,8 @@ def _dimension_claim(claims: list[Claim], dim: DimensionResult) -> Claim:
             statement = f"No single player has a clear edge in {pretty} ({dim.definition})."
         return make_claim(claims, statement, dim.evidence_ids, strength_override="limited")
 
-    values_desc = ", ".join(f"{k}={v}" for k, v in dim.metric_values.items() if v is not None)
-    delta_note = f" (difference: {dim.delta})" if dim.delta is not None else ""
+    values_desc = " vs ".join(f"{k} {_display_number(v)}" for k, v in dim.metric_values.items() if v is not None)
+    delta_note = f" (difference: {_display_number(dim.delta)})" if dim.delta is not None else ""
     unqualified = [k for k, v in dim.qualification_met.items() if v is False]
     limitations = [f"{k} does not meet the default qualification threshold for this metric" for k in unqualified]
     small_sample = [k for k, v in dim.sample_sizes.items() if v < 30]
@@ -341,7 +364,7 @@ def build_comparison_story(
         limitations.append("No overall weighting was applied -- dimensions are reported independently; pass a weight_profile for a single weighted score.")
 
     methodology = [
-        f"Comparison scope: {base_filters}.",
+        f"Comparison scope: {_describe_scope(base_filters)}.",
         "Every dimension is a direct field (or simple arithmetic over fields) from analytics.comparisons.compare_batting/compare_bowling -- never independently recomputed.",
         "Qualification thresholds follow analytics.qualification.DEFAULT_QUALIFICATIONS.",
     ]

@@ -1,0 +1,2167 @@
+{
+ "dhoni_weaknesses": {
+  "report": {
+   "player_id": "4a8a2e3b",
+   "display_name": "MS Dhoni",
+   "role": "batting",
+   "eligible": true,
+   "eligibility_reason": null,
+   "archetype": {
+    "archetype": {
+     "id": "batting-1",
+     "role": "batting",
+     "name": "Cameo finisher",
+     "size": 41,
+     "factors": [
+      {
+       "key": "tempo",
+       "label": "Scoring tempo",
+       "score": -0.5
+      },
+      {
+       "key": "power",
+       "label": "Six-hitting power",
+       "score": 0.097
+      },
+      {
+       "key": "consistency",
+       "label": "Consistency",
+       "score": -0.753
+      },
+      {
+       "key": "top_order",
+       "label": "Top-order usage",
+       "score": -0.901
+      },
+      {
+       "key": "late_order",
+       "label": "Late-order usage",
+       "score": 0.921
+      }
+     ],
+     "defining_features": [
+      {
+       "key": "middle_strike_rate",
+       "label": "Middle-overs strike rate",
+       "unit": "runs per 100 balls",
+       "centre_z": -0.94,
+       "members_mean": 111.2044,
+       "population_median": 126.5042192401359,
+       "direction": "below"
+      },
+      {
+       "key": "death_share",
+       "label": "Death-over usage",
+       "unit": "% of balls faced",
+       "centre_z": 0.921,
+       "members_mean": 37.0729,
+       "population_median": 17.344969435357555,
+       "direction": "above"
+      },
+      {
+       "key": "powerplay_share",
+       "label": "Powerplay usage",
+       "unit": "% of balls faced",
+       "centre_z": -0.901,
+       "members_mean": 10.8774,
+       "population_median": 27.04471876131162,
+       "direction": "below"
+      },
+      {
+       "key": "thirty_plus_rate",
+       "label": "30+ score rate",
+       "unit": "% of innings",
+       "centre_z": -0.88,
+       "members_mean": 20.9627,
+       "population_median": 32.85545623207961,
+       "direction": "below"
+      },
+      {
+       "key": "boundary_percentage",
+       "label": "Boundary frequency",
+       "unit": "% of balls faced",
+       "centre_z": -0.821,
+       "members_mean": 15.3166,
+       "population_median": 17.74591520047466,
+       "direction": "below"
+      },
+      {
+       "key": "conversion_rate",
+       "label": "Conversion of starts",
+       "unit": "% of 30+ innings",
+       "centre_z": -0.758,
+       "members_mean": 30.0689,
+       "population_median": 42.42424242424242,
+       "direction": "below"
+      }
+     ],
+     "exemplars": [
+      {
+       "player_id": "32198ae0",
+       "display_name": "MC Henriques"
+      },
+      {
+       "player_id": "5b8c830e",
+       "display_name": "KH Pandya"
+      },
+      {
+       "player_id": "87e562a9",
+       "display_name": "DJ Bravo"
+      },
+      {
+       "player_id": "2e171977",
+       "display_name": "AR Patel"
+      },
+      {
+       "player_id": "c03f1114",
+       "display_name": "KD Karthik"
+      }
+     ],
+     "cohesion": 2.396
+    },
+    "distance": 3.012,
+    "clear": true,
+    "nearest_other": "Power-hitting finisher",
+    "nearest_other_id": "batting-3",
+    "fit_text": "A clear cameo finisher: much closer to this archetype's centre than to any other."
+   },
+   "strengths": [
+    {
+     "kind": "strength",
+     "area": "profile",
+     "title": "Batting average",
+     "dimension_key": "average",
+     "metric": "Batting average",
+     "unit": "runs per dismissal",
+     "player_value": 38.3028,
+     "reference_value": 28.408,
+     "reference_label": "qualified batters' median",
+     "sample": 3957,
+     "sample_unit": "balls faced",
+     "percentile": 88.2,
+     "test_statistic": null,
+     "p_value": null,
+     "strength": "moderate",
+     "evidence": "Batting average 38.30 runs per dismissal vs a qualified batters' median of 28.41 — higher than 88% of qualified batters (3,957 balls faced)."
+    }
+   ],
+   "weaknesses": [
+    {
+     "kind": "weakness",
+     "area": "phase",
+     "title": "Middle-overs strike rate",
+     "dimension_key": "middle_strike_rate",
+     "metric": "Middle-overs strike rate",
+     "unit": "runs per 100 balls",
+     "player_value": 100.4729,
+     "reference_value": 126.5042,
+     "reference_label": "qualified batters' median",
+     "sample": 1903,
+     "sample_unit": "balls faced",
+     "percentile": 5.4,
+     "test_statistic": null,
+     "p_value": null,
+     "strength": "strong",
+     "evidence": "Middle-overs strike rate 100.47 runs per 100 balls vs a qualified batters' median of 126.50 — slower than 95% of qualified batters (1,903 balls faced)."
+    },
+    {
+     "kind": "weakness",
+     "area": "matchup",
+     "title": "Against Z Khan",
+     "dimension_key": null,
+     "metric": "balls per dismissal",
+     "unit": "balls per dismissal",
+     "player_value": 6.0,
+     "reference_value": 29.9773,
+     "reference_label": "against all bowlers",
+     "sample": 42,
+     "sample_unit": "balls",
+     "percentile": null,
+     "test_statistic": 4.73,
+     "p_value": 0.025627331259172714,
+     "strength": "moderate",
+     "evidence": "Dismissed 7 times in 42 balls by Z Khan (once every 6.00 balls) vs once every 29.98 balls against all bowlers; strike rate 176.19 in this matchup (adjusted p = 0.026 across 41 bowlers)."
+    }
+   ],
+   "checked": [
+    "8 profile and phase dimensions against 140 qualified batters",
+    "dismissal types (142 dismissals)",
+    "matchups against 269 bowlers (41 with 30+ balls tested)"
+   ],
+   "method": [
+    "Only players with a Player DNA for the role (500+ balls) are assessed.",
+    "Profile and phase: a quality dimension in the bottom quarter (weakness) or top quarter (strength) of qualified players, in that dimension's own good direction; a phase needs 120+ balls in it.",
+    "Dismissal types: a type's share of the player's dismissals vs qualified batters overall — one-sided binomial test on 30+ dismissals, Bonferroni-adjusted across the 6 types (p < 0.05), at least 5 percentage points higher.",
+    "Bowler matchups: dismissed more often than against all bowlers — exact one-sided Poisson test, 30+ balls and 3+ dismissals, Bonferroni-adjusted across every bowler with 30+ balls (p < 0.05); bowler-credited wickets, as in every matchup.",
+    "Batter matchups (bowlers): a batter scoring 30%+ faster off the bowler than batters do overall, over 36+ balls.",
+    "Strength labels: strong = bottom/top 10%, or adjusted p < 0.01; moderate otherwise. Weaker evidence is not reported.",
+    "Findings describe what the numbers show; they don't claim why."
+   ]
+  },
+  "visualizations": {
+   "phase_profile_batting": {
+    "spec_type": "phase_profile",
+    "title": "MS Dhoni by phase",
+    "subtitle": "Against the median of 140 qualified batters",
+    "x_label": "Phase",
+    "y_label": "Strike rate (runs per 100 balls)",
+    "y2_label": null,
+    "series": [
+     {
+      "kind": "bar",
+      "name": "MS Dhoni",
+      "points": [
+       {
+        "x": "Powerplay",
+        "y": 81.94,
+        "label": "MS Dhoni — Powerplay: 81.94 (72 balls)",
+        "meta": {}
+       },
+       {
+        "x": "Middle overs",
+        "y": 100.47,
+        "label": "MS Dhoni — Middle overs: 100.47 (1903 balls)",
+        "meta": {}
+       },
+       {
+        "x": "Death overs",
+        "y": 174.97,
+        "label": "MS Dhoni — Death overs: 174.97 (1982 balls)",
+        "meta": {}
+       }
+      ],
+      "axis": "y",
+      "color": null,
+      "orientation": null
+     },
+     {
+      "kind": "bar",
+      "name": "Qualified batters' median",
+      "points": [
+       {
+        "x": "Powerplay",
+        "y": 121.97,
+        "label": "Median — Powerplay: 121.97",
+        "meta": {}
+       },
+       {
+        "x": "Middle overs",
+        "y": 126.5,
+        "label": "Median — Middle overs: 126.50",
+        "meta": {}
+       },
+       {
+        "x": "Death overs",
+        "y": 169.61,
+        "label": "Median — Death overs: 169.61",
+        "meta": {}
+       }
+      ],
+      "axis": "y",
+      "color": null,
+      "orientation": null
+     }
+    ],
+    "reference_lines": [],
+    "annotations": [],
+    "category_labels": [
+     "Powerplay",
+     "Middle overs",
+     "Death overs"
+    ],
+    "source": {
+     "role": "batting",
+     "samples": {
+      "Powerplay": 72,
+      "Middle overs": 1903,
+      "Death overs": 1982
+     }
+    },
+    "interaction": {},
+    "supported": true,
+    "unsupported_reason": null
+   }
+  }
+ },
+ "bumrah_batting": {
+  "report": {
+   "player_id": "462411b3",
+   "display_name": "JJ Bumrah",
+   "role": "batting",
+   "eligible": false,
+   "eligibility_reason": "Needs at least 500 balls faced before strengths or weaknesses are assessed; has 86.",
+   "archetype": null,
+   "strengths": [],
+   "weaknesses": [],
+   "checked": [],
+   "method": [
+    "Only players with a Player DNA for the role (500+ balls) are assessed.",
+    "Profile and phase: a quality dimension in the bottom quarter (weakness) or top quarter (strength) of qualified players, in that dimension's own good direction; a phase needs 120+ balls in it.",
+    "Dismissal types: a type's share of the player's dismissals vs qualified batters overall — one-sided binomial test on 30+ dismissals, Bonferroni-adjusted across the 6 types (p < 0.05), at least 5 percentage points higher.",
+    "Bowler matchups: dismissed more often than against all bowlers — exact one-sided Poisson test, 30+ balls and 3+ dismissals, Bonferroni-adjusted across every bowler with 30+ balls (p < 0.05); bowler-credited wickets, as in every matchup.",
+    "Batter matchups (bowlers): a batter scoring 30%+ faster off the bowler than batters do overall, over 36+ balls.",
+    "Strength labels: strong = bottom/top 10%, or adjusted p < 0.01; moderate otherwise. Weaker evidence is not reported.",
+    "Findings describe what the numbers show; they don't claim why."
+   ]
+  },
+  "visualizations": {}
+ },
+ "kohli_weaknesses": {
+  "report": {
+   "player_id": "ba607b88",
+   "display_name": "V Kohli",
+   "role": "batting",
+   "eligible": true,
+   "eligibility_reason": null,
+   "archetype": {
+    "archetype": {
+     "id": "batting-2",
+     "role": "batting",
+     "name": "Consistent opener",
+     "size": 36,
+     "factors": [
+      {
+       "key": "tempo",
+       "label": "Scoring tempo",
+       "score": 0.281
+      },
+      {
+       "key": "power",
+       "label": "Six-hitting power",
+       "score": -0.165
+      },
+      {
+       "key": "consistency",
+       "label": "Consistency",
+       "score": 0.823
+      },
+      {
+       "key": "top_order",
+       "label": "Top-order usage",
+       "score": 0.738
+      },
+      {
+       "key": "late_order",
+       "label": "Late-order usage",
+       "score": -0.779
+      }
+     ],
+     "defining_features": [
+      {
+       "key": "thirty_plus_rate",
+       "label": "30+ score rate",
+       "unit": "% of innings",
+       "centre_z": 0.969,
+       "members_mean": 43.7609,
+       "population_median": 32.85545623207961,
+       "direction": "above"
+      },
+      {
+       "key": "average",
+       "label": "Batting average",
+       "unit": "runs per dismissal",
+       "centre_z": 0.812,
+       "members_mean": 34.5266,
+       "population_median": 28.407967032967033,
+       "direction": "above"
+      },
+      {
+       "key": "death_share",
+       "label": "Death-over usage",
+       "unit": "% of balls faced",
+       "centre_z": -0.779,
+       "members_mean": 9.2005,
+       "population_median": 17.344969435357555,
+       "direction": "below"
+      },
+      {
+       "key": "powerplay_share",
+       "label": "Powerplay usage",
+       "unit": "% of balls faced",
+       "centre_z": 0.738,
+       "members_mean": 45.109,
+       "population_median": 27.04471876131162,
+       "direction": "above"
+      },
+      {
+       "key": "conversion_rate",
+       "label": "Conversion of starts",
+       "unit": "% of 30+ innings",
+       "centre_z": 0.688,
+       "members_mean": 52.4093,
+       "population_median": 42.42424242424242,
+       "direction": "above"
+      },
+      {
+       "key": "middle_strike_rate",
+       "label": "Middle-overs strike rate",
+       "unit": "runs per 100 balls",
+       "centre_z": 0.582,
+       "members_mean": 138.6705,
+       "population_median": 126.5042192401359,
+       "direction": "above"
+      }
+     ],
+     "exemplars": [
+      {
+       "player_id": "45a43fe2",
+       "display_name": "RD Gaikwad"
+      },
+      {
+       "player_id": "3355b542",
+       "display_name": "F du Plessis"
+      },
+      {
+       "player_id": "752f7486",
+       "display_name": "Ishan Kishan"
+      },
+      {
+       "player_id": "a24be938",
+       "display_name": "VR Iyer"
+      },
+      {
+       "player_id": "1dc12ab9",
+       "display_name": "SK Raina"
+      }
+     ],
+     "cohesion": 2.055
+    },
+    "distance": 1.844,
+    "clear": true,
+    "nearest_other": "Anchor (top order)",
+    "nearest_other_id": "batting-4",
+    "fit_text": "A clear consistent opener: much closer to this archetype's centre than to any other."
+   },
+   "strengths": [
+    {
+     "kind": "strength",
+     "area": "profile",
+     "title": "Batting average",
+     "dimension_key": "average",
+     "metric": "Batting average",
+     "unit": "runs per dismissal",
+     "player_value": 40.4156,
+     "reference_value": 28.408,
+     "reference_label": "qualified batters' median",
+     "sample": 6926,
+     "sample_unit": "balls faced",
+     "percentile": 96.1,
+     "test_statistic": null,
+     "p_value": null,
+     "strength": "strong",
+     "evidence": "Batting average 40.42 runs per dismissal vs a qualified batters' median of 28.41 — higher than 96% of qualified batters (6,926 balls faced)."
+    },
+    {
+     "kind": "strength",
+     "area": "profile",
+     "title": "30+ score rate",
+     "dimension_key": "thirty_plus_rate",
+     "metric": "30+ score rate",
+     "unit": "% of innings",
+     "player_value": 49.0909,
+     "reference_value": 32.8555,
+     "reference_label": "qualified batters' median",
+     "sample": 6926,
+     "sample_unit": "balls faced",
+     "percentile": 93.2,
+     "test_statistic": null,
+     "p_value": null,
+     "strength": "strong",
+     "evidence": "30+ score rate 49.09 % of innings vs a qualified batters' median of 32.86 — higher than 93% of qualified batters (6,926 balls faced)."
+    },
+    {
+     "kind": "strength",
+     "area": "phase",
+     "title": "Death-over strike rate",
+     "dimension_key": "death_strike_rate",
+     "metric": "Death-over strike rate",
+     "unit": "runs per 100 balls",
+     "player_value": 188.3832,
+     "reference_value": 169.6133,
+     "reference_label": "qualified batters' median",
+     "sample": 835,
+     "sample_unit": "balls faced",
+     "percentile": 83.3,
+     "test_statistic": null,
+     "p_value": null,
+     "strength": "moderate",
+     "evidence": "Death-over strike rate 188.38 runs per 100 balls vs a qualified batters' median of 169.61 — faster than 83% of qualified batters (835 balls faced)."
+    },
+    {
+     "kind": "strength",
+     "area": "profile",
+     "title": "Conversion of starts",
+     "dimension_key": "conversion_rate",
+     "metric": "Conversion of starts",
+     "unit": "% of 30+ innings",
+     "player_value": 57.037,
+     "reference_value": 42.4242,
+     "reference_label": "qualified batters' median",
+     "sample": 6926,
+     "sample_unit": "balls faced",
+     "percentile": 83.1,
+     "test_statistic": null,
+     "p_value": null,
+     "strength": "moderate",
+     "evidence": "Conversion of starts 57.04 % of 30+ innings vs a qualified batters' median of 42.42 — higher than 83% of qualified batters (6,926 balls faced)."
+    }
+   ],
+   "weaknesses": [],
+   "checked": [
+    "9 profile and phase dimensions against 140 qualified batters",
+    "dismissal types (231 dismissals)",
+    "matchups against 304 bowlers (76 with 30+ balls tested)"
+   ],
+   "method": [
+    "Only players with a Player DNA for the role (500+ balls) are assessed.",
+    "Profile and phase: a quality dimension in the bottom quarter (weakness) or top quarter (strength) of qualified players, in that dimension's own good direction; a phase needs 120+ balls in it.",
+    "Dismissal types: a type's share of the player's dismissals vs qualified batters overall — one-sided binomial test on 30+ dismissals, Bonferroni-adjusted across the 6 types (p < 0.05), at least 5 percentage points higher.",
+    "Bowler matchups: dismissed more often than against all bowlers — exact one-sided Poisson test, 30+ balls and 3+ dismissals, Bonferroni-adjusted across every bowler with 30+ balls (p < 0.05); bowler-credited wickets, as in every matchup.",
+    "Batter matchups (bowlers): a batter scoring 30%+ faster off the bowler than batters do overall, over 36+ balls.",
+    "Strength labels: strong = bottom/top 10%, or adjusted p < 0.01; moderate otherwise. Weaker evidence is not reported.",
+    "Findings describe what the numbers show; they don't claim why."
+   ]
+  },
+  "visualizations": {
+   "phase_profile_batting": {
+    "spec_type": "phase_profile",
+    "title": "V Kohli by phase",
+    "subtitle": "Against the median of 140 qualified batters",
+    "x_label": "Phase",
+    "y_label": "Strike rate (runs per 100 balls)",
+    "y2_label": null,
+    "series": [
+     {
+      "kind": "bar",
+      "name": "V Kohli",
+      "points": [
+       {
+        "x": "Powerplay",
+        "y": 129.55,
+        "label": "V Kohli — Powerplay: 129.55 (2684 balls)",
+        "meta": {}
+       },
+       {
+        "x": "Middle overs",
+        "y": 125.8,
+        "label": "V Kohli — Middle overs: 125.80 (3407 balls)",
+        "meta": {}
+       },
+       {
+        "x": "Death overs",
+        "y": 188.38,
+        "label": "V Kohli — Death overs: 188.38 (835 balls)",
+        "meta": {}
+       }
+      ],
+      "axis": "y",
+      "color": null,
+      "orientation": null
+     },
+     {
+      "kind": "bar",
+      "name": "Qualified batters' median",
+      "points": [
+       {
+        "x": "Powerplay",
+        "y": 121.97,
+        "label": "Median — Powerplay: 121.97",
+        "meta": {}
+       },
+       {
+        "x": "Middle overs",
+        "y": 126.5,
+        "label": "Median — Middle overs: 126.50",
+        "meta": {}
+       },
+       {
+        "x": "Death overs",
+        "y": 169.61,
+        "label": "Median — Death overs: 169.61",
+        "meta": {}
+       }
+      ],
+      "axis": "y",
+      "color": null,
+      "orientation": null
+     }
+    ],
+    "reference_lines": [],
+    "annotations": [],
+    "category_labels": [
+     "Powerplay",
+     "Middle overs",
+     "Death overs"
+    ],
+    "source": {
+     "role": "batting",
+     "samples": {
+      "Powerplay": 2684,
+      "Middle overs": 3407,
+      "Death overs": 835
+     }
+    },
+    "interaction": {},
+    "supported": true,
+    "unsupported_reason": null
+   }
+  }
+ },
+ "dhoni_stronger": {
+  "search": {
+   "player_id": "4a8a2e3b",
+   "display_name": "MS Dhoni",
+   "role": "batting",
+   "target": {
+    "kind": "weakness",
+    "area": "phase",
+    "title": "Middle-overs strike rate",
+    "dimension_key": "middle_strike_rate",
+    "metric": "Middle-overs strike rate",
+    "unit": "runs per 100 balls",
+    "player_value": 100.4729,
+    "reference_value": 126.5042,
+    "reference_label": "qualified batters' median",
+    "sample": 1903,
+    "sample_unit": "balls faced",
+    "percentile": 5.4,
+    "test_statistic": null,
+    "p_value": null,
+    "strength": "strong",
+    "evidence": "Middle-overs strike rate 100.47 runs per 100 balls vs a qualified batters' median of 126.50 — slower than 95% of qualified batters (1,903 balls faced)."
+   },
+   "target_dimension_label": "Middle-overs strike rate",
+   "subject_value": 100.47293746715712,
+   "candidates": [
+    {
+     "player_id": "d67d5f00",
+     "display_name": "DA Miller",
+     "similarity": 0.9096,
+     "typical_gap": 0.485,
+     "value": 122.0524017467249,
+     "percentile": 37.5,
+     "gain_z": 1.196,
+     "explanation": "Style similarity 0.91 to MS Dhoni; middle-overs strike rate 122.05 vs MS Dhoni's 100.47 runs per 100 balls (1.20 standard deviations better)."
+    },
+    {
+     "player_id": "0a509d6b",
+     "display_name": "RK Singh",
+     "similarity": 0.8443,
+     "typical_gap": 0.5295,
+     "value": 110.95890410958904,
+     "percentile": 16.785714285714285,
+     "gain_z": 0.581,
+     "explanation": "Style similarity 0.84 to MS Dhoni; middle-overs strike rate 110.96 vs MS Dhoni's 100.47 runs per 100 balls (0.58 standard deviations better)."
+    },
+    {
+     "player_id": "b57f8a9a",
+     "display_name": "BJ Hodge",
+     "similarity": 0.7298,
+     "typical_gap": 0.7493,
+     "value": 110.80617495711836,
+     "percentile": 16.071428571428573,
+     "gain_z": 0.573,
+     "explanation": "Style similarity 0.73 to MS Dhoni; middle-overs strike rate 110.81 vs MS Dhoni's 100.47 runs per 100 balls (0.57 standard deviations better)."
+    },
+    {
+     "player_id": "85b3fab2",
+     "display_name": "T Stubbs",
+     "similarity": 0.6924,
+     "typical_gap": 0.872,
+     "value": 118.31831831831832,
+     "percentile": 30.357142857142854,
+     "gain_z": 0.989,
+     "explanation": "Style similarity 0.69 to MS Dhoni; middle-overs strike rate 118.32 vs MS Dhoni's 100.47 runs per 100 balls (0.99 standard deviations better)."
+    },
+    {
+     "player_id": "bd77eb62",
+     "display_name": "A Symonds",
+     "similarity": 0.6862,
+     "typical_gap": 0.7973,
+     "value": 125.82644628099173,
+     "percentile": 46.07142857142857,
+     "gain_z": 1.405,
+     "explanation": "Style similarity 0.69 to MS Dhoni; middle-overs strike rate 125.83 vs MS Dhoni's 100.47 runs per 100 balls (1.41 standard deviations better)."
+    }
+   ],
+   "pool_size": 25,
+   "note": null
+  }
+ },
+ "kohli_stronger": {
+  "search": {
+   "player_id": "ba607b88",
+   "display_name": "V Kohli",
+   "role": "batting",
+   "target": null,
+   "target_dimension_label": "Boundary frequency",
+   "subject_value": 16.74848397343344,
+   "candidates": [
+    {
+     "player_id": "d5130a30",
+     "display_name": "B Sai Sudharsan",
+     "similarity": 0.9,
+     "typical_gap": 0.8592,
+     "value": 20.166073546856463,
+     "percentile": 78.21428571428571,
+     "gain_z": 1.022,
+     "explanation": "Style similarity 0.90 to V Kohli; boundary frequency 20.17 vs V Kohli's 16.75 % of balls faced (1.02 standard deviations better)."
+    },
+    {
+     "player_id": "dcce6f09",
+     "display_name": "DA Warner",
+     "similarity": 0.8531,
+     "typical_gap": 0.5222,
+     "value": 19.139876516925696,
+     "percentile": 67.5,
+     "gain_z": 0.715,
+     "explanation": "Style similarity 0.85 to V Kohli; boundary frequency 19.14 vs V Kohli's 16.75 % of balls faced (0.71 standard deviations better)."
+    },
+    {
+     "player_id": "b4b99816",
+     "display_name": "Shubman Gill",
+     "similarity": 0.7333,
+     "typical_gap": 0.6566,
+     "value": 18.479604449938194,
+     "percentile": 58.92857142857143,
+     "gain_z": 0.518,
+     "explanation": "Style similarity 0.73 to V Kohli; boundary frequency 18.48 vs V Kohli's 16.75 % of balls faced (0.52 standard deviations better)."
+    },
+    {
+     "player_id": "df5a6881",
+     "display_name": "DP Conway",
+     "similarity": 0.717,
+     "typical_gap": 0.8267,
+     "value": 19.404915912031047,
+     "percentile": 70.35714285714286,
+     "gain_z": 0.794,
+     "explanation": "Style similarity 0.72 to V Kohli; boundary frequency 19.40 vs V Kohli's 16.75 % of balls faced (0.79 standard deviations better)."
+    },
+    {
+     "player_id": "99b75528",
+     "display_name": "JC Buttler",
+     "similarity": 0.7,
+     "typical_gap": 0.6872,
+     "value": 21.559780857234934,
+     "percentile": 88.21428571428571,
+     "gain_z": 1.438,
+     "explanation": "Style similarity 0.70 to V Kohli; boundary frequency 21.56 vs V Kohli's 16.75 % of balls faced (1.44 standard deviations better)."
+    }
+   ],
+   "pool_size": 25,
+   "note": "No area passes the weakness thresholds for V Kohli, so this uses the lowest-ranked dimension of their game instead: boundary frequency (better than 38% of qualified players)."
+  }
+ },
+ "archetypes": [
+  {
+   "catalog": {
+    "role": "batting",
+    "k": 5,
+    "silhouette_by_k": {
+     "4": 0.2,
+     "5": 0.2041,
+     "6": 0.1955,
+     "7": 0.1875,
+     "8": 0.1659
+    },
+    "population_size": 140,
+    "archetypes": [
+     {
+      "id": "batting-1",
+      "role": "batting",
+      "name": "Cameo finisher",
+      "size": 41,
+      "factors": [
+       {
+        "key": "tempo",
+        "label": "Scoring tempo",
+        "score": -0.5
+       },
+       {
+        "key": "power",
+        "label": "Six-hitting power",
+        "score": 0.097
+       },
+       {
+        "key": "consistency",
+        "label": "Consistency",
+        "score": -0.753
+       },
+       {
+        "key": "top_order",
+        "label": "Top-order usage",
+        "score": -0.901
+       },
+       {
+        "key": "late_order",
+        "label": "Late-order usage",
+        "score": 0.921
+       }
+      ],
+      "defining_features": [
+       {
+        "key": "middle_strike_rate",
+        "label": "Middle-overs strike rate",
+        "unit": "runs per 100 balls",
+        "centre_z": -0.94,
+        "members_mean": 111.2044,
+        "population_median": 126.5042192401359,
+        "direction": "below"
+       },
+       {
+        "key": "death_share",
+        "label": "Death-over usage",
+        "unit": "% of balls faced",
+        "centre_z": 0.921,
+        "members_mean": 37.0729,
+        "population_median": 17.344969435357555,
+        "direction": "above"
+       },
+       {
+        "key": "powerplay_share",
+        "label": "Powerplay usage",
+        "unit": "% of balls faced",
+        "centre_z": -0.901,
+        "members_mean": 10.8774,
+        "population_median": 27.04471876131162,
+        "direction": "below"
+       },
+       {
+        "key": "thirty_plus_rate",
+        "label": "30+ score rate",
+        "unit": "% of innings",
+        "centre_z": -0.88,
+        "members_mean": 20.9627,
+        "population_median": 32.85545623207961,
+        "direction": "below"
+       },
+       {
+        "key": "boundary_percentage",
+        "label": "Boundary frequency",
+        "unit": "% of balls faced",
+        "centre_z": -0.821,
+        "members_mean": 15.3166,
+        "population_median": 17.74591520047466,
+        "direction": "below"
+       },
+       {
+        "key": "conversion_rate",
+        "label": "Conversion of starts",
+        "unit": "% of 30+ innings",
+        "centre_z": -0.758,
+        "members_mean": 30.0689,
+        "population_median": 42.42424242424242,
+        "direction": "below"
+       }
+      ],
+      "exemplars": [
+       {
+        "player_id": "32198ae0",
+        "display_name": "MC Henriques"
+       },
+       {
+        "player_id": "5b8c830e",
+        "display_name": "KH Pandya"
+       },
+       {
+        "player_id": "87e562a9",
+        "display_name": "DJ Bravo"
+       },
+       {
+        "player_id": "2e171977",
+        "display_name": "AR Patel"
+       },
+       {
+        "player_id": "c03f1114",
+        "display_name": "KD Karthik"
+       }
+      ],
+      "cohesion": 2.396
+     },
+     {
+      "id": "batting-2",
+      "role": "batting",
+      "name": "Consistent opener",
+      "size": 36,
+      "factors": [
+       {
+        "key": "tempo",
+        "label": "Scoring tempo",
+        "score": 0.281
+       },
+       {
+        "key": "power",
+        "label": "Six-hitting power",
+        "score": -0.165
+       },
+       {
+        "key": "consistency",
+        "label": "Consistency",
+        "score": 0.823
+       },
+       {
+        "key": "top_order",
+        "label": "Top-order usage",
+        "score": 0.738
+       },
+       {
+        "key": "late_order",
+        "label": "Late-order usage",
+        "score": -0.779
+       }
+      ],
+      "defining_features": [
+       {
+        "key": "thirty_plus_rate",
+        "label": "30+ score rate",
+        "unit": "% of innings",
+        "centre_z": 0.969,
+        "members_mean": 43.7609,
+        "population_median": 32.85545623207961,
+        "direction": "above"
+       },
+       {
+        "key": "average",
+        "label": "Batting average",
+        "unit": "runs per dismissal",
+        "centre_z": 0.812,
+        "members_mean": 34.5266,
+        "population_median": 28.407967032967033,
+        "direction": "above"
+       },
+       {
+        "key": "death_share",
+        "label": "Death-over usage",
+        "unit": "% of balls faced",
+        "centre_z": -0.779,
+        "members_mean": 9.2005,
+        "population_median": 17.344969435357555,
+        "direction": "below"
+       },
+       {
+        "key": "powerplay_share",
+        "label": "Powerplay usage",
+        "unit": "% of balls faced",
+        "centre_z": 0.738,
+        "members_mean": 45.109,
+        "population_median": 27.04471876131162,
+        "direction": "above"
+       },
+       {
+        "key": "conversion_rate",
+        "label": "Conversion of starts",
+        "unit": "% of 30+ innings",
+        "centre_z": 0.688,
+        "members_mean": 52.4093,
+        "population_median": 42.42424242424242,
+        "direction": "above"
+       },
+       {
+        "key": "middle_strike_rate",
+        "label": "Middle-overs strike rate",
+        "unit": "runs per 100 balls",
+        "centre_z": 0.582,
+        "members_mean": 138.6705,
+        "population_median": 126.5042192401359,
+        "direction": "above"
+       }
+      ],
+      "exemplars": [
+       {
+        "player_id": "45a43fe2",
+        "display_name": "RD Gaikwad"
+       },
+       {
+        "player_id": "3355b542",
+        "display_name": "F du Plessis"
+       },
+       {
+        "player_id": "752f7486",
+        "display_name": "Ishan Kishan"
+       },
+       {
+        "player_id": "a24be938",
+        "display_name": "VR Iyer"
+       },
+       {
+        "player_id": "1dc12ab9",
+        "display_name": "SK Raina"
+       }
+      ],
+      "cohesion": 2.055
+     },
+     {
+      "id": "batting-3",
+      "role": "batting",
+      "name": "Power-hitting finisher",
+      "size": 27,
+      "factors": [
+       {
+        "key": "tempo",
+        "label": "Scoring tempo",
+        "score": 0.678
+       },
+       {
+        "key": "power",
+        "label": "Six-hitting power",
+        "score": 1.258
+       },
+       {
+        "key": "consistency",
+        "label": "Consistency",
+        "score": -0.025
+       },
+       {
+        "key": "top_order",
+        "label": "Top-order usage",
+        "score": -0.918
+       },
+       {
+        "key": "late_order",
+        "label": "Late-order usage",
+        "score": 0.697
+       }
+      ],
+      "defining_features": [
+       {
+        "key": "six_share",
+        "label": "Six share of boundaries",
+        "unit": "% of boundaries",
+        "centre_z": 1.258,
+        "members_mean": 44.1615,
+        "population_median": 31.656767344875522,
+        "direction": "above"
+       },
+       {
+        "key": "strike_rate",
+        "label": "Strike rate",
+        "unit": "runs per 100 balls",
+        "centre_z": 1.095,
+        "members_mean": 152.3255,
+        "population_median": 135.5828663032725,
+        "direction": "above"
+       },
+       {
+        "key": "powerplay_share",
+        "label": "Powerplay usage",
+        "unit": "% of balls faced",
+        "centre_z": -0.918,
+        "members_mean": 10.5361,
+        "population_median": 27.04471876131162,
+        "direction": "below"
+       },
+       {
+        "key": "dot_ball_percentage",
+        "label": "Dot-ball rate",
+        "unit": "% of balls faced",
+        "centre_z": -0.844,
+        "members_mean": 28.0253,
+        "population_median": 31.237225339407104,
+        "direction": "below"
+       },
+       {
+        "key": "death_strike_rate",
+        "label": "Death-over strike rate",
+        "unit": "runs per 100 balls",
+        "centre_z": 0.819,
+        "members_mean": 185.4831,
+        "population_median": 169.61325966850828,
+        "direction": "above"
+       },
+       {
+        "key": "death_share",
+        "label": "Death-over usage",
+        "unit": "% of balls faced",
+        "centre_z": 0.697,
+        "members_mean": 33.4051,
+        "population_median": 17.344969435357555,
+        "direction": "above"
+       }
+      ],
+      "exemplars": [
+       {
+        "player_id": "d9273ee7",
+        "display_name": "MP Stoinis"
+       },
+       {
+        "player_id": "a4e37e47",
+        "display_name": "S Dube"
+       },
+       {
+        "player_id": "04a418e8",
+        "display_name": "R Parag"
+       },
+       {
+        "player_id": "919a3be2",
+        "display_name": "RR Pant"
+       },
+       {
+        "player_id": "b0482a1d",
+        "display_name": "Tilak Varma"
+       }
+      ],
+      "cohesion": 2.411
+     },
+     {
+      "id": "batting-4",
+      "role": "batting",
+      "name": "Anchor (top order)",
+      "size": 27,
+      "factors": [
+       {
+        "key": "tempo",
+        "label": "Scoring tempo",
+        "score": -0.676
+       },
+       {
+        "key": "power",
+        "label": "Six-hitting power",
+        "score": -1.151
+       },
+       {
+        "key": "consistency",
+        "label": "Consistency",
+        "score": -0.033
+       },
+       {
+        "key": "top_order",
+        "label": "Top-order usage",
+        "score": 0.749
+       },
+       {
+        "key": "late_order",
+        "label": "Late-order usage",
+        "score": -0.701
+       }
+      ],
+      "defining_features": [
+       {
+        "key": "six_share",
+        "label": "Six share of boundaries",
+        "unit": "% of boundaries",
+        "centre_z": -1.151,
+        "members_mean": 20.3583,
+        "population_median": 31.656767344875522,
+        "direction": "below"
+       },
+       {
+        "key": "strike_rate",
+        "label": "Strike rate",
+        "unit": "runs per 100 balls",
+        "centre_z": -1.056,
+        "members_mean": 121.1129,
+        "population_median": 135.5828663032725,
+        "direction": "below"
+       },
+       {
+        "key": "dot_ball_percentage",
+        "label": "Dot-ball rate",
+        "unit": "% of balls faced",
+        "centre_z": 0.994,
+        "members_mean": 36.1469,
+        "population_median": 31.237225339407104,
+        "direction": "above"
+       },
+       {
+        "key": "powerplay_share",
+        "label": "Powerplay usage",
+        "unit": "% of balls faced",
+        "centre_z": 0.749,
+        "members_mean": 45.3406,
+        "population_median": 27.04471876131162,
+        "direction": "above"
+       },
+       {
+        "key": "death_share",
+        "label": "Death-over usage",
+        "unit": "% of balls faced",
+        "centre_z": -0.701,
+        "members_mean": 10.4705,
+        "population_median": 17.344969435357555,
+        "direction": "below"
+       },
+       {
+        "key": "boundary_percentage",
+        "label": "Boundary frequency",
+        "unit": "% of balls faced",
+        "centre_z": -0.611,
+        "members_mean": 16.0187,
+        "population_median": 17.74591520047466,
+        "direction": "below"
+       }
+      ],
+      "exemplars": [
+       {
+        "player_id": "d18f9182",
+        "display_name": "DPMD Jayawardene"
+       },
+       {
+        "player_id": "29e95537",
+        "display_name": "AM Rahane"
+       },
+       {
+        "player_id": "6b71e6cf",
+        "display_name": "KC Sangakkara"
+       },
+       {
+        "player_id": "b8d490fd",
+        "display_name": "AJ Finch"
+       },
+       {
+        "player_id": "93b4fc78",
+        "display_name": "MK Pandey"
+       }
+      ],
+      "cohesion": 2.075
+     },
+     {
+      "id": "batting-5",
+      "role": "batting",
+      "name": "Explosive opener",
+      "size": 9,
+      "factors": [
+       {
+        "key": "tempo",
+        "label": "Scoring tempo",
+        "score": 1.143
+       },
+       {
+        "key": "power",
+        "label": "Six-hitting power",
+        "score": -0.103
+       },
+       {
+        "key": "consistency",
+        "label": "Consistency",
+        "score": 0.312
+       },
+       {
+        "key": "top_order",
+        "label": "Top-order usage",
+        "score": 1.661
+       },
+       {
+        "key": "late_order",
+        "label": "Late-order usage",
+        "score": -1.071
+       }
+      ],
+      "defining_features": [
+       {
+        "key": "boundary_percentage",
+        "label": "Boundary frequency",
+        "unit": "% of balls faced",
+        "centre_z": 2.262,
+        "members_mean": 25.6813,
+        "population_median": 17.74591520047466,
+        "direction": "above"
+       },
+       {
+        "key": "middle_strike_rate",
+        "label": "Middle-overs strike rate",
+        "unit": "runs per 100 balls",
+        "centre_z": 1.868,
+        "members_mean": 161.8789,
+        "population_median": 126.5042192401359,
+        "direction": "above"
+       },
+       {
+        "key": "powerplay_strike_rate",
+        "label": "Powerplay strike rate",
+        "unit": "runs per 100 balls",
+        "centre_z": 1.778,
+        "members_mean": 159.4517,
+        "population_median": 121.97231833910034,
+        "direction": "above"
+       },
+       {
+        "key": "powerplay_share",
+        "label": "Powerplay usage",
+        "unit": "% of balls faced",
+        "centre_z": 1.661,
+        "members_mean": 64.3929,
+        "population_median": 27.04471876131162,
+        "direction": "above"
+       },
+       {
+        "key": "strike_rate",
+        "label": "Strike rate",
+        "unit": "runs per 100 balls",
+        "centre_z": 1.609,
+        "members_mean": 159.7818,
+        "population_median": 135.5828663032725,
+        "direction": "above"
+       },
+       {
+        "key": "death_share",
+        "label": "Death-over usage",
+        "unit": "% of balls faced",
+        "centre_z": -1.071,
+        "members_mean": 4.4105,
+        "population_median": 17.344969435357555,
+        "direction": "below"
+       }
+      ],
+      "exemplars": [
+       {
+        "player_id": "9418198b",
+        "display_name": "P Simran Singh"
+       },
+       {
+        "player_id": "8ba8195d",
+        "display_name": "V Sehwag"
+       },
+       {
+        "player_id": "12b610c2",
+        "display_name": "TM Head"
+       },
+       {
+        "player_id": "6c19c6e5",
+        "display_name": "YBK Jaiswal"
+       },
+       {
+        "player_id": "f29185a1",
+        "display_name": "Abhishek Sharma"
+       }
+      ],
+      "cohesion": 2.084
+     }
+    ],
+    "method": [
+     "Players: everyone with a Player DNA for the role (500+ balls). Each is their standardized DNA vector; a missing phase dimension counts as average.",
+     "Clusters: k-means (k-means++ start, fixed seed, 12 restarts) for k = 4 to 8; k is the one with the highest mean silhouette, among splits whose smallest cluster has at least 4% of players.",
+     "Names are generated, not assigned: each cluster centre is summarized as factor scores (batting: scoring tempo, six-hitting power, consistency, top- and late-order usage; bowling: control, wicket threat, new-ball and death usage), and one fixed rule turns the usage factors into a noun and the strongest style factor into an adjective.",
+     "Silhouette scores around 0.2 mean the archetypes are real tendencies with overlapping edges, not hard types — which is why each player's fit (clear, or between two archetypes) is shown."
+    ]
+   },
+   "visualizations": {
+    "archetype_factors_batting": {
+     "spec_type": "archetype_factors",
+     "title": "Batting archetypes — what defines each",
+     "subtitle": "Factor score of each archetype's centre, in standard deviations from the average of 140 qualified batters",
+     "x_label": "",
+     "y_label": "Standard deviations from average",
+     "y2_label": null,
+     "series": [
+      {
+       "kind": "bar",
+       "name": "Cameo finisher",
+       "points": [
+        {
+         "x": "Scoring tempo",
+         "y": -0.5,
+         "label": "Cameo finisher — Scoring tempo: -0.50 sd (41 players)",
+         "meta": {}
+        },
+        {
+         "x": "Six-hitting power",
+         "y": 0.1,
+         "label": "Cameo finisher — Six-hitting power: +0.10 sd (41 players)",
+         "meta": {}
+        },
+        {
+         "x": "Consistency",
+         "y": -0.75,
+         "label": "Cameo finisher — Consistency: -0.75 sd (41 players)",
+         "meta": {}
+        },
+        {
+         "x": "Top-order usage",
+         "y": -0.9,
+         "label": "Cameo finisher — Top-order usage: -0.90 sd (41 players)",
+         "meta": {}
+        },
+        {
+         "x": "Late-order usage",
+         "y": 0.92,
+         "label": "Cameo finisher — Late-order usage: +0.92 sd (41 players)",
+         "meta": {}
+        }
+       ],
+       "axis": "y",
+       "color": null,
+       "orientation": null
+      },
+      {
+       "kind": "bar",
+       "name": "Consistent opener",
+       "points": [
+        {
+         "x": "Scoring tempo",
+         "y": 0.28,
+         "label": "Consistent opener — Scoring tempo: +0.28 sd (36 players)",
+         "meta": {}
+        },
+        {
+         "x": "Six-hitting power",
+         "y": -0.17,
+         "label": "Consistent opener — Six-hitting power: -0.17 sd (36 players)",
+         "meta": {}
+        },
+        {
+         "x": "Consistency",
+         "y": 0.82,
+         "label": "Consistent opener — Consistency: +0.82 sd (36 players)",
+         "meta": {}
+        },
+        {
+         "x": "Top-order usage",
+         "y": 0.74,
+         "label": "Consistent opener — Top-order usage: +0.74 sd (36 players)",
+         "meta": {}
+        },
+        {
+         "x": "Late-order usage",
+         "y": -0.78,
+         "label": "Consistent opener — Late-order usage: -0.78 sd (36 players)",
+         "meta": {}
+        }
+       ],
+       "axis": "y",
+       "color": null,
+       "orientation": null
+      },
+      {
+       "kind": "bar",
+       "name": "Power-hitting finisher",
+       "points": [
+        {
+         "x": "Scoring tempo",
+         "y": 0.68,
+         "label": "Power-hitting finisher — Scoring tempo: +0.68 sd (27 players)",
+         "meta": {}
+        },
+        {
+         "x": "Six-hitting power",
+         "y": 1.26,
+         "label": "Power-hitting finisher — Six-hitting power: +1.26 sd (27 players)",
+         "meta": {}
+        },
+        {
+         "x": "Consistency",
+         "y": -0.03,
+         "label": "Power-hitting finisher — Consistency: -0.03 sd (27 players)",
+         "meta": {}
+        },
+        {
+         "x": "Top-order usage",
+         "y": -0.92,
+         "label": "Power-hitting finisher — Top-order usage: -0.92 sd (27 players)",
+         "meta": {}
+        },
+        {
+         "x": "Late-order usage",
+         "y": 0.7,
+         "label": "Power-hitting finisher — Late-order usage: +0.70 sd (27 players)",
+         "meta": {}
+        }
+       ],
+       "axis": "y",
+       "color": null,
+       "orientation": null
+      },
+      {
+       "kind": "bar",
+       "name": "Anchor (top order)",
+       "points": [
+        {
+         "x": "Scoring tempo",
+         "y": -0.68,
+         "label": "Anchor (top order) — Scoring tempo: -0.68 sd (27 players)",
+         "meta": {}
+        },
+        {
+         "x": "Six-hitting power",
+         "y": -1.15,
+         "label": "Anchor (top order) — Six-hitting power: -1.15 sd (27 players)",
+         "meta": {}
+        },
+        {
+         "x": "Consistency",
+         "y": -0.03,
+         "label": "Anchor (top order) — Consistency: -0.03 sd (27 players)",
+         "meta": {}
+        },
+        {
+         "x": "Top-order usage",
+         "y": 0.75,
+         "label": "Anchor (top order) — Top-order usage: +0.75 sd (27 players)",
+         "meta": {}
+        },
+        {
+         "x": "Late-order usage",
+         "y": -0.7,
+         "label": "Anchor (top order) — Late-order usage: -0.70 sd (27 players)",
+         "meta": {}
+        }
+       ],
+       "axis": "y",
+       "color": null,
+       "orientation": null
+      },
+      {
+       "kind": "bar",
+       "name": "Explosive opener",
+       "points": [
+        {
+         "x": "Scoring tempo",
+         "y": 1.14,
+         "label": "Explosive opener — Scoring tempo: +1.14 sd (9 players)",
+         "meta": {}
+        },
+        {
+         "x": "Six-hitting power",
+         "y": -0.1,
+         "label": "Explosive opener — Six-hitting power: -0.10 sd (9 players)",
+         "meta": {}
+        },
+        {
+         "x": "Consistency",
+         "y": 0.31,
+         "label": "Explosive opener — Consistency: +0.31 sd (9 players)",
+         "meta": {}
+        },
+        {
+         "x": "Top-order usage",
+         "y": 1.66,
+         "label": "Explosive opener — Top-order usage: +1.66 sd (9 players)",
+         "meta": {}
+        },
+        {
+         "x": "Late-order usage",
+         "y": -1.07,
+         "label": "Explosive opener — Late-order usage: -1.07 sd (9 players)",
+         "meta": {}
+        }
+       ],
+       "axis": "y",
+       "color": null,
+       "orientation": null
+      }
+     ],
+     "reference_lines": [],
+     "annotations": [],
+     "category_labels": [
+      "Scoring tempo",
+      "Six-hitting power",
+      "Consistency",
+      "Top-order usage",
+      "Late-order usage"
+     ],
+     "source": {
+      "role": "batting",
+      "k": 5,
+      "silhouette_by_k": {
+       "4": 0.2,
+       "5": 0.2041,
+       "6": 0.1955,
+       "7": 0.1875,
+       "8": 0.1659
+      }
+     },
+     "interaction": {},
+     "supported": true,
+     "unsupported_reason": null
+    }
+   }
+  },
+  {
+   "catalog": {
+    "role": "bowling",
+    "k": 4,
+    "silhouette_by_k": {
+     "4": 0.2303,
+     "5": 0.1947,
+     "6": 0.1929,
+     "7": 0.2017,
+     "8": 0.1994
+    },
+    "population_size": 152,
+    "archetypes": [
+     {
+      "id": "bowling-1",
+      "role": "bowling",
+      "name": "Wicket-taking new-ball and death-overs bowler",
+      "size": 54,
+      "factors": [
+       {
+        "key": "control",
+        "label": "Control (runs saved)",
+        "score": 0.214
+       },
+       {
+        "key": "wicket_threat",
+        "label": "Wicket threat",
+        "score": 0.653
+       },
+       {
+        "key": "new_ball",
+        "label": "New-ball usage",
+        "score": 0.773
+       },
+       {
+        "key": "death",
+        "label": "Death-over usage",
+        "score": 0.702
+       }
+      ],
+      "defining_features": [
+       {
+        "key": "dot_ball_percentage",
+        "label": "Dot-ball rate",
+        "unit": "% of legal balls",
+        "centre_z": 0.861,
+        "members_mean": 39.4218,
+        "population_median": 35.057035914802604,
+        "direction": "above"
+       },
+       {
+        "key": "powerplay_share",
+        "label": "Powerplay usage",
+        "unit": "% of legal balls",
+        "centre_z": 0.773,
+        "members_mean": 45.17,
+        "population_median": 29.36380420138716,
+        "direction": "above"
+       },
+       {
+        "key": "death_share",
+        "label": "Death-over usage",
+        "unit": "% of legal balls",
+        "centre_z": 0.702,
+        "members_mean": 30.2517,
+        "population_median": 23.36424544323345,
+        "direction": "above"
+       },
+       {
+        "key": "average",
+        "label": "Bowling average",
+        "unit": "runs per wicket",
+        "centre_z": -0.677,
+        "members_mean": 26.206,
+        "population_median": 29.345078577336643,
+        "direction": "below"
+       },
+       {
+        "key": "strike_rate",
+        "label": "Bowling strike rate",
+        "unit": "balls per wicket",
+        "centre_z": -0.629,
+        "members_mean": 19.2528,
+        "population_median": 21.208921845574388,
+        "direction": "below"
+       }
+      ],
+      "exemplars": [
+       {
+        "player_id": "c33d8116",
+        "display_name": "Mohsin Khan"
+       },
+       {
+        "player_id": "c3d1402f",
+        "display_name": "RP Singh"
+       },
+       {
+        "player_id": "5574750c",
+        "display_name": "JC Archer"
+       },
+       {
+        "player_id": "4329fbb5",
+        "display_name": "SR Watson"
+       },
+       {
+        "player_id": "f5180fe6",
+        "display_name": "MG Johnson"
+       }
+      ],
+      "cohesion": 2.096
+     },
+     {
+      "id": "bowling-2",
+      "role": "bowling",
+      "name": "Economical middle-overs bowler",
+      "size": 41,
+      "factors": [
+       {
+        "key": "control",
+        "label": "Control (runs saved)",
+        "score": 0.489
+       },
+       {
+        "key": "wicket_threat",
+        "label": "Wicket threat",
+        "score": 0.162
+       },
+       {
+        "key": "new_ball",
+        "label": "New-ball usage",
+        "score": -0.991
+       },
+       {
+        "key": "death",
+        "label": "Death-over usage",
+        "score": -0.833
+       }
+      ],
+      "defining_features": [
+       {
+        "key": "boundary_percentage",
+        "label": "Boundaries conceded",
+        "unit": "% of legal balls",
+        "centre_z": -1.076,
+        "members_mean": 13.8033,
+        "population_median": 17.732274644175014,
+        "direction": "below"
+       },
+       {
+        "key": "powerplay_share",
+        "label": "Powerplay usage",
+        "unit": "% of legal balls",
+        "centre_z": -0.991,
+        "members_mean": 12.7207,
+        "population_median": 29.36380420138716,
+        "direction": "below"
+       },
+       {
+        "key": "death_share",
+        "label": "Death-over usage",
+        "unit": "% of legal balls",
+        "centre_z": -0.833,
+        "members_mean": 14.2388,
+        "population_median": 23.36424544323345,
+        "direction": "below"
+       },
+       {
+        "key": "economy",
+        "label": "Economy",
+        "unit": "runs per over",
+        "centre_z": -0.817,
+        "members_mean": 7.6054,
+        "population_median": 8.20355853353701,
+        "direction": "below"
+       },
+       {
+        "key": "death_economy",
+        "label": "Death-over economy",
+        "unit": "runs per over",
+        "centre_z": -0.695,
+        "members_mean": 8.883,
+        "population_median": 9.6552066772655,
+        "direction": "below"
+       },
+       {
+        "key": "middle_economy",
+        "label": "Middle-overs economy",
+        "unit": "runs per over",
+        "centre_z": -0.596,
+        "members_mean": 7.3078,
+        "population_median": 7.75,
+        "direction": "below"
+       }
+      ],
+      "exemplars": [
+       {
+        "player_id": "6c6591ab",
+        "display_name": "PP Ojha"
+       },
+       {
+        "player_id": "2ed569a0",
+        "display_name": "RD Chahar"
+       },
+       {
+        "player_id": "fe93fd9d",
+        "display_name": "RA Jadeja"
+       },
+       {
+        "player_id": "98ae73b1",
+        "display_name": "PP Chawla"
+       },
+       {
+        "player_id": "5b7ab5a9",
+        "display_name": "CV Varun"
+       }
+      ],
+      "cohesion": 1.893
+     },
+     {
+      "id": "bowling-3",
+      "role": "bowling",
+      "name": "Expensive all-phase bowler",
+      "size": 38,
+      "factors": [
+       {
+        "key": "control",
+        "label": "Control (runs saved)",
+        "score": -0.97
+       },
+       {
+        "key": "wicket_threat",
+        "label": "Wicket threat",
+        "score": -0.299
+       },
+       {
+        "key": "new_ball",
+        "label": "New-ball usage",
+        "score": 0.099
+       },
+       {
+        "key": "death",
+        "label": "Death-over usage",
+        "score": 0.313
+       }
+      ],
+      "defining_features": [
+       {
+        "key": "economy",
+        "label": "Economy",
+        "unit": "runs per over",
+        "centre_z": 1.295,
+        "members_mean": 9.3157,
+        "population_median": 8.20355853353701,
+        "direction": "above"
+       },
+       {
+        "key": "boundary_percentage",
+        "label": "Boundaries conceded",
+        "unit": "% of legal balls",
+        "centre_z": 1.097,
+        "members_mean": 21.307,
+        "population_median": 17.732274644175014,
+        "direction": "above"
+       },
+       {
+        "key": "powerplay_economy",
+        "label": "Powerplay economy",
+        "unit": "runs per over",
+        "centre_z": 0.99,
+        "members_mean": 9.1668,
+        "population_median": 7.90625,
+        "direction": "above"
+       },
+       {
+        "key": "death_economy",
+        "label": "Death-over economy",
+        "unit": "runs per over",
+        "centre_z": 0.952,
+        "members_mean": 10.8987,
+        "population_median": 9.6552066772655,
+        "direction": "above"
+       },
+       {
+        "key": "middle_economy",
+        "label": "Middle-overs economy",
+        "unit": "runs per over",
+        "centre_z": 0.932,
+        "members_mean": 8.6698,
+        "population_median": 7.75,
+        "direction": "above"
+       },
+       {
+        "key": "average",
+        "label": "Bowling average",
+        "unit": "runs per wicket",
+        "centre_z": 0.648,
+        "members_mean": 33.4839,
+        "population_median": 29.345078577336643,
+        "direction": "above"
+       }
+      ],
+      "exemplars": [
+       {
+        "player_id": "7210d461",
+        "display_name": "Yash Dayal"
+       },
+       {
+        "player_id": "2f9d0389",
+        "display_name": "LH Ferguson"
+       },
+       {
+        "player_id": "1abb78f8",
+        "display_name": "SN Thakur"
+       },
+       {
+        "player_id": "dbe50b21",
+        "display_name": "HH Pandya"
+       },
+       {
+        "player_id": "1e66c162",
+        "display_name": "JD Unadkat"
+       }
+      ],
+      "cohesion": 2.364
+     },
+     {
+      "id": "bowling-4",
+      "role": "bowling",
+      "name": "Low-threat all-phase bowler",
+      "size": 19,
+      "factors": [
+       {
+        "key": "control",
+        "label": "Control (runs saved)",
+        "score": 0.291
+       },
+       {
+        "key": "wicket_threat",
+        "label": "Wicket threat",
+        "score": -1.568
+       },
+       {
+        "key": "new_ball",
+        "label": "New-ball usage",
+        "score": -0.256
+       },
+       {
+        "key": "death",
+        "label": "Death-over usage",
+        "score": -0.838
+       }
+      ],
+      "defining_features": [
+       {
+        "key": "strike_rate",
+        "label": "Bowling strike rate",
+        "unit": "balls per wicket",
+        "centre_z": 1.69,
+        "members_mean": 29.0576,
+        "population_median": 21.208921845574388,
+        "direction": "above"
+       },
+       {
+        "key": "average",
+        "label": "Bowling average",
+        "unit": "runs per wicket",
+        "centre_z": 1.445,
+        "members_mean": 37.8594,
+        "population_median": 29.345078577336643,
+        "direction": "above"
+       },
+       {
+        "key": "death_share",
+        "label": "Death-over usage",
+        "unit": "% of legal balls",
+        "centre_z": -0.838,
+        "members_mean": 14.1886,
+        "population_median": 23.36424544323345,
+        "direction": "below"
+       },
+       {
+        "key": "boundary_percentage",
+        "label": "Boundaries conceded",
+        "unit": "% of legal balls",
+        "centre_z": -0.708,
+        "members_mean": 15.0723,
+        "population_median": 17.732274644175014,
+        "direction": "below"
+       },
+       {
+        "key": "economy",
+        "label": "Economy",
+        "unit": "runs per over",
+        "centre_z": -0.526,
+        "members_mean": 7.8409,
+        "population_median": 8.20355853353701,
+        "direction": "below"
+       }
+      ],
+      "exemplars": [
+       {
+        "player_id": "bd17b45f",
+        "display_name": "STR Binny"
+       },
+       {
+        "player_id": "9d80c5e1",
+        "display_name": "S Nadeem"
+       },
+       {
+        "player_id": "f19ccfad",
+        "display_name": "Washington Sundar"
+       },
+       {
+        "player_id": "86dc8f2e",
+        "display_name": "JH Kallis"
+       },
+       {
+        "player_id": "2e8994e7",
+        "display_name": "JP Duminy"
+       }
+      ],
+      "cohesion": 2.038
+     }
+    ],
+    "method": [
+     "Players: everyone with a Player DNA for the role (500+ balls). Each is their standardized DNA vector; a missing phase dimension counts as average.",
+     "Clusters: k-means (k-means++ start, fixed seed, 12 restarts) for k = 4 to 8; k is the one with the highest mean silhouette, among splits whose smallest cluster has at least 4% of players.",
+     "Names are generated, not assigned: each cluster centre is summarized as factor scores (batting: scoring tempo, six-hitting power, consistency, top- and late-order usage; bowling: control, wicket threat, new-ball and death usage), and one fixed rule turns the usage factors into a noun and the strongest style factor into an adjective.",
+     "Silhouette scores around 0.2 mean the archetypes are real tendencies with overlapping edges, not hard types — which is why each player's fit (clear, or between two archetypes) is shown."
+    ]
+   },
+   "visualizations": {
+    "archetype_factors_bowling": {
+     "spec_type": "archetype_factors",
+     "title": "Bowling archetypes — what defines each",
+     "subtitle": "Factor score of each archetype's centre, in standard deviations from the average of 152 qualified bowlers",
+     "x_label": "",
+     "y_label": "Standard deviations from average",
+     "y2_label": null,
+     "series": [
+      {
+       "kind": "bar",
+       "name": "Wicket-taking new-ball and death-overs bowler",
+       "points": [
+        {
+         "x": "Control (runs saved)",
+         "y": 0.21,
+         "label": "Wicket-taking new-ball and death-overs bowler — Control (runs saved): +0.21 sd (54 players)",
+         "meta": {}
+        },
+        {
+         "x": "Wicket threat",
+         "y": 0.65,
+         "label": "Wicket-taking new-ball and death-overs bowler — Wicket threat: +0.65 sd (54 players)",
+         "meta": {}
+        },
+        {
+         "x": "New-ball usage",
+         "y": 0.77,
+         "label": "Wicket-taking new-ball and death-overs bowler — New-ball usage: +0.77 sd (54 players)",
+         "meta": {}
+        },
+        {
+         "x": "Death-over usage",
+         "y": 0.7,
+         "label": "Wicket-taking new-ball and death-overs bowler — Death-over usage: +0.70 sd (54 players)",
+         "meta": {}
+        }
+       ],
+       "axis": "y",
+       "color": null,
+       "orientation": null
+      },
+      {
+       "kind": "bar",
+       "name": "Economical middle-overs bowler",
+       "points": [
+        {
+         "x": "Control (runs saved)",
+         "y": 0.49,
+         "label": "Economical middle-overs bowler — Control (runs saved): +0.49 sd (41 players)",
+         "meta": {}
+        },
+        {
+         "x": "Wicket threat",
+         "y": 0.16,
+         "label": "Economical middle-overs bowler — Wicket threat: +0.16 sd (41 players)",
+         "meta": {}
+        },
+        {
+         "x": "New-ball usage",
+         "y": -0.99,
+         "label": "Economical middle-overs bowler — New-ball usage: -0.99 sd (41 players)",
+         "meta": {}
+        },
+        {
+         "x": "Death-over usage",
+         "y": -0.83,
+         "label": "Economical middle-overs bowler — Death-over usage: -0.83 sd (41 players)",
+         "meta": {}
+        }
+       ],
+       "axis": "y",
+       "color": null,
+       "orientation": null
+      },
+      {
+       "kind": "bar",
+       "name": "Expensive all-phase bowler",
+       "points": [
+        {
+         "x": "Control (runs saved)",
+         "y": -0.97,
+         "label": "Expensive all-phase bowler — Control (runs saved): -0.97 sd (38 players)",
+         "meta": {}
+        },
+        {
+         "x": "Wicket threat",
+         "y": -0.3,
+         "label": "Expensive all-phase bowler — Wicket threat: -0.30 sd (38 players)",
+         "meta": {}
+        },
+        {
+         "x": "New-ball usage",
+         "y": 0.1,
+         "label": "Expensive all-phase bowler — New-ball usage: +0.10 sd (38 players)",
+         "meta": {}
+        },
+        {
+         "x": "Death-over usage",
+         "y": 0.31,
+         "label": "Expensive all-phase bowler — Death-over usage: +0.31 sd (38 players)",
+         "meta": {}
+        }
+       ],
+       "axis": "y",
+       "color": null,
+       "orientation": null
+      },
+      {
+       "kind": "bar",
+       "name": "Low-threat all-phase bowler",
+       "points": [
+        {
+         "x": "Control (runs saved)",
+         "y": 0.29,
+         "label": "Low-threat all-phase bowler — Control (runs saved): +0.29 sd (19 players)",
+         "meta": {}
+        },
+        {
+         "x": "Wicket threat",
+         "y": -1.57,
+         "label": "Low-threat all-phase bowler — Wicket threat: -1.57 sd (19 players)",
+         "meta": {}
+        },
+        {
+         "x": "New-ball usage",
+         "y": -0.26,
+         "label": "Low-threat all-phase bowler — New-ball usage: -0.26 sd (19 players)",
+         "meta": {}
+        },
+        {
+         "x": "Death-over usage",
+         "y": -0.84,
+         "label": "Low-threat all-phase bowler — Death-over usage: -0.84 sd (19 players)",
+         "meta": {}
+        }
+       ],
+       "axis": "y",
+       "color": null,
+       "orientation": null
+      }
+     ],
+     "reference_lines": [],
+     "annotations": [],
+     "category_labels": [
+      "Control (runs saved)",
+      "Wicket threat",
+      "New-ball usage",
+      "Death-over usage"
+     ],
+     "source": {
+      "role": "bowling",
+      "k": 4,
+      "silhouette_by_k": {
+       "4": 0.2303,
+       "5": 0.1947,
+       "6": 0.1929,
+       "7": 0.2017,
+       "8": 0.1994
+      }
+     },
+     "interaction": {},
+     "supported": true,
+     "unsupported_reason": null
+    }
+   }
+  }
+ ]
+}

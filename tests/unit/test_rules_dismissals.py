@@ -92,3 +92,17 @@ def test_timed_out_is_recognized_but_not_observed_in_this_dataset():
     assert result.is_bowler_wicket is False
     assert result.is_team_wicket is True
     assert result.is_observed_in_dataset is False
+
+
+# Phase 18: kinds observed in the international Tests / ODIs / T20Is (never in IPL data).
+def test_retired_not_out_is_not_a_team_wicket():
+    result = classify_dismissal("retired not out")
+    assert result.is_recognized is True
+    assert result.is_team_wicket is False and result.is_bowler_wicket is False
+
+
+def test_hit_the_ball_twice_and_handled_the_ball_are_team_wickets_not_bowler_credited():
+    for kind in ("hit the ball twice", "handled the ball"):
+        result = classify_dismissal(kind)
+        assert result.is_recognized is True, kind
+        assert result.is_team_wicket is True and result.is_bowler_wicket is False, kind

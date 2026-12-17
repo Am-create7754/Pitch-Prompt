@@ -1742,3 +1742,619 @@ UNSUPPORTED, since `world cup` can't satisfy the trailing single-token `\S+` id
 group. New regression test:
 `test_nlu_investigation.py::test_why_did_team_lose_this_match_combined_with_an_explicit_match_id`.
 **Status**: active (fixed) -- full suite re-run clean.
+
+## 2026-09-27 — Phase 13: batched Detective scan (measured before/after)
+
+**Decision**: Detective pattern scans no longer call `build_match_intelligence` once
+per match. `match_intelligence.match.build_match_intelligence_batch` fetches a batch
+of matches with a FIXED number of queries (matches, innings, teams, and ONE
+`reconstruct_deliveries_for_matches` call sharing `state.py`'s single delivery SQL,
+whose window functions are now `PARTITION BY match_id, innings_number`), then runs the
+SAME `_assemble` (extracted from `build_match_intelligence`, not duplicated) per match.
+`search.patterns.get_match_facts` runs all ten detectors once per match and caches the
+small results (plus regular-innings partnerships) keyed by the database FILE's
+(path, mtime, size) and the thresholds -- in-memory databases are never cached. The
+API warms that cache on a background thread with its own DuckDB cursor at startup
+(`IPL_SEARCH_WARMUP=0` disables it).
+**Why a refactor (CLAUDE.md rule 9)**: profiling, not preference. The per-match path
+spent ~36 ms per single-innings delivery query (7.3 s per 100 matches) plus ~40 ms per
+match on batting/bowling performance queries no Detective pattern reads.
+**Measured** (real dataset, 1,243 matches; this machine's background load varied
+during the session, so ranges are reported):
+- before: one unscoped pattern search 98 s ("collapsed but recovered") and 153 s
+  ("late collapse") -- rebuilt every time, no reuse across searches;
+- batched delivery SQL for all matches: 2.5 s (vs ~90 s as per-innings calls);
+- cold whole-dataset fact build: 6.1 s unloaded, 7.6-13.9 s under load -- once per
+  process, off the request path when the startup warm-up runs;
+- warm scan of all 1,243 matches: 0.8-3.6 ms per pattern.
+**Equivalence**: batch output equals the per-match builder's `model_dump()` for 157
+real matches (every super-over match, DLS and no-result samples) -- pinned by
+`tests/golden/test_search_reference.py` and `tests/unit/test_match_intelligence_match.py`.
+The one documented difference: `InningsSummary.top_scorer`/`top_bowler` are `None`
+in batch output (both optional; no batch consumer reads them). Batch rows use
+`DeliveryState.model_construct` (DuckDB already typed them; re-validation of ~300k rows
+measured 2-3 s).
+**Not fixed**: the first list-typed DuckDB parameter in a process imports pandas
+(1-4 s once). Pre-existing -- Phase 8's `build_match_intelligence` already triggers it.
+**Status**: active.
+
+## 2026-09-27 — Phase 13: Detective pattern definitions corrected (CLAUDE.md rule 11)
+
+The ten patterns were kept; every threshold now lives in
+`search.patterns.PatternThresholds` (validated, overridable per query) and
+`docs/ANALYTICS_SPEC.md` "Phase 13: Cricket Detective patterns". Definitions that
+changed, with the reason and what moves:
+- **SUCCESSFUL_COMEBACK**: was "peak required rate >= 11 and the chase was won" --
+  that flags EVERY won chase of a 221+ target, because the required rate starts above
+  11. Now also requires the peak to be >= 2.0 above the starting required rate
+  (target / scheduled overs). Big targets chased evenly drop out (synthetic
+  regression `big_even`).
+- **SLOW_START_ACCELERATION**: was "any acceleration swing" (never checked the start
+  was slow). Now the slow window must start by over 5 with run rate <= 7.0.
+- **RECOVERY / COLLAPSE_AND_RECOVERY**: the recovering swing was required to START
+  after the collapse (`before.start_over >= end_over`), which excluded the most natural
+  recovery (collapse window -> next window). Now the swing's LATER window must start
+  after the collapse's final over. C&R strength was `min(collapse severity, run-rate
+  delta)` -- two incomparable units, so effectively always the severity. Now: runs
+  added after the collapse ended. Both patterns match the same innings by
+  construction and differ only in ranking (documented).
+- **PARTNERSHIP_RESCUE**: adds `start_score >= collapse end_score` (starts at/after
+  the last collapse wicket); the 1-over window is now a threshold.
+- **CLOSE_FINISH**: ties were excluded. Now a tie always qualifies, and a wickets win
+  also qualifies with <= 2 balls to spare (a last-ball win with 6 wickets in hand is a
+  close finish).
+- **LOW_SCORING_WIN**: excludes DLS and reduced-overs matches -- a 10-over total isn't
+  comparable to the 140 threshold.
+- **CHASE_PRESSURE_SPIKE**: scoped to the regular chase innings only (super-over
+  innings excluded).
+Every result now carries `why_matched` (the rule with measured values), a `timeline`
+of score states (e.g. 42/0 -> 48/4 -> 168/4) and the batting side's `result`.
+`CollapseEvent` gained optional `start_wickets`/`end_wickets` (additive) so "120/2 ->
+137/6" is read, not inferred.
+**Status**: active -- tests in `tests/unit/test_search_patterns.py` pin a positive and
+a near-miss negative for every pattern.
+
+## 2026-09-27 — Phase 13: completion fixes to the uncommitted Universal Search draft
+
+Found while finishing Phase 13 (each has a regression test):
+- **Season**: `season_raw` values include "2020/21", "2007/08", "2009/10"; the executor
+  compared `season_raw = '2020'` literally, so those seasons silently returned zero
+  results. Seasons now go through `query_engine.normalize.normalize_season`; an
+  unknown season is a structured error.
+- **Pattern searches ignored every condition** ("successful chases with a partnership
+  rescue" returned failed chases too). Conditions, `innings`, `team`/`opponent_team`
+  are now applied to the innings each pattern was found in.
+- **Match checkpoints checked one pre-chosen innings** (the chase row), missing
+  matches where the other innings qualified. Every condition is now evaluated per
+  innings; a match qualifies if any innings passes all of them.
+- **`runs_required` was registered but never evaluated** (always no match).
+- **Population cap**: player-innings searches fetched the top 5,000 of 18,768 batting
+  innings (14,700 spells), silently missing rows ("strike rate above 200" innings with
+  few runs). Now the full population (~0.2 s).
+- **`value_at_checkpoint`** returned a value for a batter who never reached the
+  checkpoint, contradicting its own docstring. Now `None`.
+- **Validator crash paths**: an unknown `pattern`, `role`, `phase`, sort direction, or
+  a string value on a numeric field raised (HTTP 500). Now each is a structured
+  rejection, and filters a target can't honor (e.g. `phase` on a match search) are
+  rejected instead of silently ignored.
+- **Team renames**: "RCB" resolves AMBIGUOUS (Bangalore/Bengaluru). For ROW-level
+  searches only, an abbreviation whose candidates are all one documented rename group
+  (data/external/team_name_history.csv: DD->DC, KXIP->PBKS, RCB, RPS spelling) matches
+  every name in the group, and the interpretation lists them. Aggregate (career)
+  searches still refuse to merge (Team identity policy); "DC" (Delhi Capitals vs
+  Deccan Chargers) stays ambiguous everywhere.
+- **Sample-size honesty (rule 12)**: a batter/bowler aggregate search on a rate stat
+  applies `DEFAULT_QUALIFICATIONS` unless the query sets its own volume floor (e.g.
+  "at least 50 runs"); the applied minimum is shown in the interpretation.
+- **Stale session context**: `ConversationSession.record` now clears the last search,
+  so a later terse follow-up ("in 2016") after an unrelated question can't refine a
+  stale search. `/api/ask` only routes to search for command-led questions
+  ("find/show/list/search/which/what ...") so Phase 6 questions are never swallowed.
+- **Provider docs**: `resolve_provider_choice` already preferred OpenAI; the stale
+  `create_agent` docstring ("Anthropic wins") and CLI text were corrected.
+**Status**: active.
+
+## 2026-09-27 — Phase 13: startup warm-up must be serialized with requests
+
+**Decision**: The Detective fact-cache warm-up runs as a lifespan task that warms in
+chunks of 100 matches, each chunk HOLDING the Phase 11 request lock
+(`app.state.db_lock`) on the one shared connection in a worker thread -- exactly like
+a request.
+**Context / why**: Found in real browser validation. Right after a backend restart, an
+`/api/ask` Detective question hung for > 45 s and queued every other request behind
+it. A reproduction (faulthandler traceback) showed no deadlock: the request and the
+warm-up thread were BOTH rebuilding the whole dataset at once, competing for the GIL
+on a loaded machine. A second attempt held the lock for the WHOLE warm-up: no
+duplicate work, but at 79% background CPU load the warm-up took ~40 s and every API
+request -- even `/api/meta` -- waited behind it. Chunking fixes both: `asyncio.Lock` is
+FIFO, so a queued request runs between chunks (waiting at most one chunk), and a
+Detective request computes only its still-missing matches, which the warm-up then
+skips. The connection is also no longer used from two threads at once, matching the
+Phase 11 concurrency rule. Shutdown awaits an in-progress warm-up before closing the
+connection. `SET enable_progress_bar = false` on the API connection keeps DuckDB's
+console progress bar (drawn for the multi-second batched query) out of the server log.
+**Regression test**: `test_search_api.py::test_startup_warmup_is_serialized_with_requests`.
+**Status**: active.
+
+## 2026-09-28 — Phase 6 fix: role words and question lead-ins were parsed as player names
+
+**Decision**: (1) In the player-stats fallback, an explicit "batting"/"bowling" at
+either end of the name span is a `stat_type` slot, not part of the name ("Virat Kohli
+batting stats" -> player "virat kohli", batting; "Bumrah bowling stats" -> bowling,
+where it was previously typed as batting). (2) The fallback now also rejects spans
+containing question or ranking words (who/which/what/most/least/lowest/highest/top/
+worst/has/have/had), via a fallback-only word set so other families' name checks are
+unchanged. (3) `_try_leaderboard` also accepts an exact `LEADERBOARD_PHRASES` phrase
+behind a question lead-in ("who has the", "which bowler has taken the") and/or with a
+phase or a dangling preposition left by season extraction ("... in the death overs",
+"... in 2016"). The phrase itself must still match exactly; contradictory phases
+("best death over hitters in the powerplay") are declined.
+**Context / why**: Found while validating Phase 13 in the browser and confirmed
+identical on the committed HEAD: "Virat Kohli batting stats" -> "No player found
+matching 'virat kohli batting'"; "Who has the best economy in the death overs?" ->
+"No player found matching 'who has the best'"; "who has the most runs in 2016" -> the
+same class of failure. Root cause: the last-resort fallback checked only the SHAPE of
+a name, and the leaderboard family required the bare phrase.
+**Effect**: the death-economy question now returns the qualified death-overs economy
+leaderboard (SP Narine first, every row meeting the default 300-ball qualification);
+"who has the most runs in 2016" returns V Kohli, 973. A bare surname plus role word
+("Kohli batting stats") now reaches Phase 5 as "kohli" and is correctly reported
+AMBIGUOUS (T Kohli / V Kohli) instead of "not found". No metric definitions changed.
+**Tests**: `tests/unit/test_nlu_rules.py` (role words, lead-ins, declines, unchanged
+phrasings); `tests/golden/test_nlu_reference.py` (real-data answers).
+**Status**: active.
+
+## 2026-09-28 — Ask page examples must work without AI; provider errors are explained, not dumped
+
+**Decision**: (1) Every `AskPage.jsx` example prompt must be answered
+deterministically; four of five were replaced by supported phrasings of the SAME
+capabilities (comparison, matchup discovery, qualified death-overs economy leaderboard,
+career story) plus one Universal Search example. `tests/golden/test_ask_examples.py`
+reads the list from the JSX and fails if any example needs AI, is ambiguous, or can't
+be answered. (2) A provider failure is shown through `ai.provider.describe_provider_error`
+(a plain reason + the provider's error code, e.g. "the AI provider account has no
+credits left (credit_balance_exhausted)"), never the raw exception text; the search AI
+parser uses the same function.
+**Context / why**: A real user clicked the example "Best qualified death-over bowlers"
+with an OpenAI key whose account had no credits. It wasn't a Phase 6 phrasing, went to
+the AI route, and the page showed the raw `Error code: 429 - {'error': {...}}` dict with
+an account billing URL. Checking every example with no provider: only the
+investigation example worked; "Compare Kohli and Rohit" hit a genuine name ambiguity
+(T Kohli / V Kohli). No new phrase-to-metric mapping was invented for "best qualified
+... bowlers" (CLAUDE.md: vague words are translated only via an explicitly defined
+mapping); the example now uses "Who has the best economy in the death overs?".
+**Status**: active.
+
+## 2026-09-28 — Ask works without AI credits (deterministic first, AI only when needed)
+
+**Decision**:
+- **Deterministic first.** A question Phase 6 doesn't confidently parse (MALFORMED, or
+  only its last-resort name guess) is offered to Universal Search WITHOUT requiring a
+  leading "find/show" before AI is ever considered ("successful 180+ chases after
+  2020", "centuries in 2016"). Phase 6's confidently-parsed questions are unchanged
+  (Phase 12 benchmark still 276/276, 98.9% deterministic).
+- **"best (qualified) death(-over) bowlers"** is now an explicit leaderboard phrase:
+  bowling economy, death phase -- the same metric the existing "best death bowlers by
+  economy" phrases already define. "qualified" is a no-op word (the default 300-ball
+  economy qualification always applies). This is a documented vocabulary mapping,
+  not a guessed translation of "best".
+- **Circuit breaker.** `create_agent` wraps the real provider in
+  `ai.provider.GuardedProvider`: after a failure, AI calls fail fast for 10 minutes
+  (no credits, rejected key, unknown model) or 30 seconds (network, rate limit)
+  instead of every AI-needing question waiting ~4-12 s for the same 429.
+  `/api/meta.ai_unavailable_reason` exposes it, and the Ask/Search pages and footer
+  say AI is unavailable while deterministic questions keep working.
+- **Clean message.** A question that genuinely needs AI when none is available gets
+  one plain explanation (reason + provider error code, e.g. "the AI provider account
+  has no credits left (credit_balance_exhausted)") plus questions that work without
+  AI. Never the raw provider error, a billing URL, or a stack trace. The UI labels the
+  internal "blocked" route as "not answered".
+- **Local LLM**: no local LLM/Ollama integration exists in this project (only the
+  OpenAI/Anthropic providers), so none was added (instructions: reuse one only if it
+  already exists; add no new framework).
+**Context / why**: The owner has no OpenAI credits; the Ask page showed BLOCKED with
+the raw `Error code: 429 - {...}` body for its own example "Best qualified death-over
+bowlers", which the analytics engine can answer deterministically.
+**Tests**: `tests/unit/test_ai_credit_fallback.py` (breaker, clean messages, the
+reported example, 11 deterministic questions with a zero-credit provider asserting 0
+provider calls, `/api/ask` + `/api/meta` + `/api/search` with an exhausted provider).
+**Status**: active.
+
+## 2026-09-28 — Dashboard views for comparisons, player profiles and leaderboards
+
+**Decision**: `/api/ask` answers for `compare_players`, `player_stats` (and
+`player_vs_team`/`player_at_venue`) and `leaderboard` render as dedicated dark
+dashboard views (`frontend/src/components/dashboard/`) instead of the raw
+`display_name=...` text and generic key/value tables.
+- **The backend says what it executed**: `simple_result.context` (intent, stat type,
+  ranking metric, phase, season). A view is chosen from that, never from the rows'
+  shape -- a 2-row leaderboard is not a comparison.
+- **Differences are computed in Python** (`analytics.comparisons.metric_differences`,
+  A − B per stat, `None` when either side is undefined) and sent as
+  `simple_result.differences` (CLAUDE.md rule 1). The UI labels it a plain
+  difference, never a verdict or a "% better" (rule 19).
+- **No invented data**: the dataset has no photos, player roles, team logos, fielding
+  statistics, or 4-/5-wicket haul counts, so none are shown. Photos come from
+  `frontend/src/assets/playerImages.js` (player_id -> URL, empty by default) with an
+  initials fallback that also covers broken image paths. Missing values show "—".
+- **Formatting**: floats with exactly 2 decimals. Rate stats (average, strike rate,
+  economy, dot %) always get 2 decimals, because JSON `6.0` parses as the integer `6`
+  in JavaScript (a test found an economy of 6.0 rendering as "6").
+- **Mobile (375 px)**: leaderboard columns get explicit widths and abbreviated
+  headers on phones (full label kept as the accessible name and tooltip). A browser
+  check found player names breaking one letter per line under equal-width columns.
+**Tests**: `frontend/src/components/dashboard/dashboard.test.jsx`,
+`tests/unit/test_api_ask.py::test_simple_results_carry_context_and_python_computed_differences`,
+`tests/unit/test_analytics_comparisons.py::test_metric_differences_is_a_minus_b_with_undefined_as_none`.
+**Status**: active.
+
+## 2026-09-28 — Season ordering was non-deterministic (2009 vs 2009/10)
+
+**Decision**: `analytics.comparisons._discover_seasons` orders a player's seasons by
+the date of each season's first match (then the raw key), not by `season_start_year`.
+**Context / why**: Found through the new career-story view: the same question showed
+"2008, 2010, 2009, …" on one request and "2008, 2009, 2010, …" on the next.
+`season_start_year` is 2009 for BOTH "2009" and "2009/10" (the 2010 IPL), so ordering
+on it alone left their order undefined.
+**Impact (CLAUDE.md rule 11)**: no metric formula changed, but the career trend takes
+the "first third" and "last third" of seasons in this order. For a player whose third
+boundary fell between 2009 and 2009/10, which season counted as "early" (and so the
+early/late means and their difference) could differ between runs. It is now fixed
+and chronological. Season-by-season charts no longer occasionally swap 2009/2010.
+Other season sorts in the code sort raw keys as strings, which is deterministic and
+chronological for every season present.
+**Test**: `tests/golden/test_analytics_reference.py::test_season_order_is_chronological_and_deterministic`.
+**Status**: active (fixed).
+
+## 2026-09-28 — Career story view and data-derived season labels
+
+**Decision**: `player_career` stories render as a dashboard view
+(`frontend/src/components/dashboard/CareerStoryView.jsx`) built from the story's
+structured evidence (SEASON_PROGRESSION, PEAK_SEASON, CAREER_TREND), selected by
+evidence type (a player with no qualified rate season has one peak, and the trend is
+then E3, not E4), never by parsing the prose. `StoryResult.subject_player_ids`
+(additive) carries the player id for the photo mapping. `/api/meta.season_labels`
+maps each raw season to the year its matches were played ("2007/08" -> 2008,
+"2009/10" -> 2010, "2020/21" -> 2020); no single rule on the raw text gets all three
+right. The frontend re-sorts season-keyed objects chronologically, because JS objects
+list integer-like keys ("2009") before others ("2007/08").
+**Status**: active.
+
+## 2026-09-28 — Player photos: one image per player, mapped by registry id
+
+**Decision**: player avatars use ONE photo per player from a local archive
+(`archive/images/<player_folder>/`, 10-19 photos each), copied by
+`scripts/import_player_images.py` to `frontend/public/players/<player_id>.jpg` (59
+players, ~3 MB). Folder -> player id is an explicit table checked against each
+player's IPL seasons, not name matching: name resolution mapped `avishka_fernando` to
+CRD Fernando (Dilhara Fernando, 2008-10) and `shadab_khan` to SN Khan (Sarfaraz Khan),
+so both are excluded, as are six folders for players absent from the IPL data. The
+automatic pick (portrait-ish, >= 200 px, <= 200 KB, sharpest) was reviewed by eye; 18
+bad picks (posters, two people in frame, tiny figures in action shots) are overridden
+in `CHOSEN` with a clear single-person headshot. Unmapped players, and images that fail
+to load, keep the same-size initials avatar. Standard library only — no image
+dependency (CLAUDE.md rule 8).
+**Status**: active.
+
+## 2026-09-29 — One presentation system for every answer type
+
+**Decision**: every `/api/ask`, Search and Detective answer renders on one navy
+"answer surface". The dashboard palette (`--dash-*`) is defined on `.dash` and
+`.answer-surface`, and the app's generic tokens (`--surface`, `--border`, `--accent`,
+...) are re-pointed at it inside that scope, so story, investigation, claim-card and
+search components adopt it without their own CSS changing. Charts inside it are told
+to draw dark text (`ChartThemeContext`), and chart category values / series names that
+are backend field names are shown by their labels (values untouched).
+New views close the gaps that still fell through to the backend's `key=value` text:
+`MatchupView` (batter VS bowler), `MatchupListView` (one player's opponents, podium +
+ranked table), `RecordListView` (batting innings, bowling spells, team innings, match
+aggregates as cards with team pills, venue, date and a match link), and `DataView`, a
+labelled fallback for any other shape — so no structured result is ever shown raw.
+A deterministic structured answer no longer repeats the backend's text rendering; AI
+prose is kept as an "Explanation" card, and an unanswered question is a "Not answered"
+notice card. Shared pieces live in `dashboard/primitives.jsx`; CLAUDE.md rule 20 makes
+shipping a view with every new user-facing result mandatory.
+**Backend (additive)**: `/api/meta` returns `team_labels` / `venue_labels` from the
+`teams` / `venues` tables, so ids show as dataset names, never names guessed from ids.
+`simple_result.context.limit` carries the row cap the engine applied (leaderboard,
+matchup discovery, record search — default 10), so a capped list says "first 10
+shown" instead of "10 found".
+**Reader-facing strings fixed at the source**: comparison claims showed
+`V Kohli=40.41558441558441 ... (difference: 10.5013)` and the methodology showed the
+`AnalyticsFilters(player_id=None, ...)` repr. Claims now read `V Kohli 40.42 vs RG
+Sharma 29.91 (difference: 10.50)` (display only; unrounded values stay in
+`dimension_results` / evidence) and the scope reads "all IPL matches (Super Overs
+excluded)". Search's `sort_described` reads "target runs, highest first", not
+"target_runs desc". No metric definition changed.
+**Also fixed**: an `/ask?q=` deep link submitted twice under React's development
+double-invoke, and a superseded (aborted) question stayed "Analyzing…" forever.
+**Open question (not changed)**: `docs/ANALYTICS_SPEC.md` "batter-vs-bowler matchups"
+says matchup `dismissals` count regardless of bowler credit, but
+`analytics/matchups.py` counts only `is_bowler_wicket`. Per rule 11 neither side was
+changed; the matchup view makes no claim about which definition applies.
+**Status**: active.
+
+## 2026-09-29 — Gemini as a third provider (temporary active provider)
+
+**Decision**: add `ai.gemini_provider.GeminiProvider`, a third implementation of the
+existing `AIProvider` protocol, using Google's official GenAI SDK (`google-genai`,
+optional `[ai]` extra, `>=2.25`) and its stateless `models.generate_content` call —
+the agent already resends the full conversation each round, so the newer stateful
+Interactions API isn't needed. The OpenAI account has no credits; Gemini is made the
+active provider by configuration only (`GEMINI_API_KEY` + `IPL_AI_PROVIDER=gemini`),
+not by changing code defaults: auto-detection stays OpenAI → Anthropic → Gemini, so
+removing `IPL_AI_PROVIDER` switches back. Default model `gemini-3.8-flash` (Google's
+current stable Flash per ai.google.dev/gemini-api/docs/models, 2026-09-29), overridable
+with `IPL_AI_MODEL`.
+**Boundaries unchanged**: Gemini gets the same tool schemas as the other providers,
+never a SQL/code tool; SDK automatic function calling is disabled so only the agent
+executes tools; the Search AI parser's `build_cricket_query` output still goes through
+`validator.validate_query` before the executor. Gemini's per-call `thought_signature`
+is kept by the provider (bounded LRU keyed by call id) and handed back on the next
+turn, because the provider-independent `ToolCallRequest` has no field for it.
+**Errors**: Gemini's `API_KEY_INVALID` / `PERMISSION_DENIED` / `NOT_FOUND` are
+persistent (10-minute breaker), `RESOURCE_EXHAUSTED` (rate limit / free-tier quota)
+is transient (30 s); users see only the described reason, never the raw message.
+**Startup safety**: a provider that can't even be constructed (SDK missing, key
+missing) now becomes `UnavailableProvider` instead of raising inside the API lifespan —
+the server starts, deterministic questions work, AI questions get the clean
+"unavailable" answer.
+**`.env` loading**: `.env.example` said "Copy to .env", but nothing read it.
+`ai.config.load_env_file` now reads a repo-root `.env` with the standard library (no
+new dependency, rule 8), never overriding a real environment variable, returning
+only variable names, disabled with `IPL_DOTENV=0` (set by `tests/conftest.py`, so a
+developer's `.env` can never make tests call a real provider). `.env` is gitignored.
+**Status**: active.
+
+## 2026-09-30 — Query understanding and clarification (deterministic retrieval, no vector DB)
+
+**Problem**: loosely-worded but answerable questions were rejected ("who bowls best in
+the end overs", "most tons in ipl", "top run getters 2016" -- 17 of 26 messy test
+questions failed or were answered wrongly; "how did bumrah do" showed his batting).
+**Decision**: a new `ipl_intelligence.understanding` package runs only where the
+fixed-phrase parser isn't confident (after Universal Search). It grounds the question
+in the dataset's identity tables through the Phase 5 resolvers, a hand-authored
+cricket lexicon and the existing capabilities, builds readings of existing query
+shapes, and assigns HIGH / MEDIUM / LOW / UNCLEAR (docs/QUERY_ENGINE_SPEC.md "Query
+understanding and clarification"). Measured on the same 26 questions (no AI
+provider): 18 answered from a grounded reading (8 HIGH, 10 MEDIUM with the reading
+shown), 4 clarified with grounded options (LOW), 4 explained as not answerable
+(UNCLEAR: ball speed, team results x2, no recognizable subject); nothing executed on a
+wrong player.
+**Why not a vector database / RAG framework** (CLAUDE.md rule 7): the vocabulary that
+matters is small and closed -- ~1,000 players, 19 teams, 41 venues, 3 phases, ~12
+metrics -- and must resolve to exact ids, not "similar" text. Exact resolver lookups
+plus a lexicon are deterministic, testable and dependency-free; embeddings would add
+infrastructure and fuzziness with no gain.
+**Behavior changes (deliberate)**:
+- An ambiguous player name whose candidates include one with far more IPL appearances
+  (>= 20 matches, >= 3x the next) now uses that player and SAYS so, offering the
+  others ("Kohli" -> V Kohli, T Kohli offered). Before, it stopped with an ambiguity
+  error. With no dominant candidate, the user is asked (new `clarify` route). Tests
+  pinning the old stop were updated to pin the new behavior.
+- Questions whose wording the lexicon grounds are answered deterministically even
+  when an AI provider is configured ("Who has troubled RG Sharma the most?" no longer
+  calls the AI). AI-orchestration tests now use genuinely open-ended questions.
+- A named player's stats question with no role word uses the player's primary role
+  from the data (a bowler's "how did X do" shows bowling), stated as an assumption.
+- Phase 6 parser fixes: a role word next to a name in compare / vs / at-venue
+  questions ("compare bumrah and kumar bowling", "bumrah bowling vs mi") is the stat
+  type, not part of the name; trailing "head to head / record / stats" after a vs
+  clause isn't resolved as a surname ("... bumrah head to head" had resolved "head" to
+  TM Head); "X's IPL bowling career story" sets the story role.
+**No metric definitions changed** (rule 11). Primary role / appearance counts are
+routing signals only, never displayed as statistics (the clarification label says
+"batted or bowled in N IPL matches" to name exactly what it counts).
+**Status**: active.
+
+## 2026-09-30 — Phase 15: Player DNA + Similarity Engine
+
+**Decision**: `ipl_intelligence.dna` builds per-role style profiles from the existing
+leaderboard rows (overall + per phase, 8 grouped queries for both roles, cached per
+connection and warmed at API startup) -- no new cricket aggregation. Similarity is
+cosine over population-standardized dimensions, reported with a typical gap and the
+dimensions driving and separating it (docs/ANALYTICS_SPEC.md "Phase 15: Player DNA").
+**Why these choices**:
+- *Leaderboards as the source*: they already compute every player's full stat row in
+  one query with the rules-correct legal-ball / bowler-run / innings logic; per-player
+  loops would be ~300 queries. Golden tests cross-check the DNA against independent
+  per-player analytics, so the two paths can't drift.
+- *Standardize, then cosine*: dimensions have different units (runs per 100 balls, % of
+  balls, runs per over); z-scores make each count equally and make "similar" mean
+  "deviates from the average qualified player in the same directions". Cosine alone
+  ignores magnitude, so the RMS z gap is always shown beside it.
+- *Explanations are structural*: contributions z_a*z_b / (|a||b|) sum to the score, so
+  "why similar" lists exactly the dimensions that produce it -- never a post-hoc story.
+- *Sample minimums* (500 balls per role, 60 per phase dimension): below them the
+  profile is noise; the player is told why and excluded from the population.
+- *Conversion instead of a 50+ rate*: average, 30+ rate and 50+ rate are strongly
+  correlated and would triple-weight one idea.
+- *Percentile in words, per direction*: the first browser check showed "6th" for
+  Bumrah's middle-overs economy reading as a bad rank; every dimension now carries a
+  `standing` ("cheaper than 94%").
+- *No new dependency* (rule 8): numpy/scikit-learn were not needed for ~150-player
+  populations; the math is a few lines of standard library.
+**AI**: a `player_dna` tool returns the deterministic results with values rounded to 2
+decimals (so repeated figures pass the grounding check); prompt rule 17 forbids
+computing, re-scoring ("X% similar") or cross-role comparisons.
+**Measured**: cold build of both populations 1.2-1.5 s; warm DNA report (DNA + 5 most
+similar per role) ~0.01 s.
+**Status**: active.
+
+## 2026-09-30 — Phase 16: Player archetypes + Weakness Hunter
+
+**Decision**: archetypes are discovered by k-means over the Phase 15 standardized DNA,
+named by a fixed rule from each cluster centre's factor scores; weaknesses are
+thresholded (percentiles with phase sample minimums) or tested (binomial / exact
+Poisson, Bonferroni-adjusted per player). Definitions: docs/ANALYTICS_SPEC.md "Phase 16".
+**Why**:
+- *Names from factors, not labels*: the brief forbids hand-assigned labels. Each name is
+  a function of measured factor scores (a test re-derives every name), and the factors
+  and defining numbers are always shown beside it.
+- *k by silhouette in 4..8*: silhouettes are flat (0.17-0.26) on real player data; the
+  global maximum was always k = 3 (only batting order / new ball vs rest), too coarse to
+  be useful, so the lower bound is 4. The flatness is reported, not hidden.
+- *Anchor rule*: first drafted as tempo <= -0.4 and consistency >= 0; on real data the
+  slow-scoring opener cluster (Rahane, Sangakkara, Jayawardene) had consistency -0.03 --
+  "not clearly below average". The rule was set to "> -0.35" to match the adjective
+  threshold (one principle for "clearly"), not tuned to one cluster.
+- *Multiple comparisons*: the first draft flagged any bowler matchup with z >= 2; for
+  Kohli that tested ~300 bowlers, so chance findings were guaranteed (e.g. Nehra, 6
+  dismissals in 54 balls). Exact Poisson tails with a Bonferroni correction across every
+  bowler tested now decide; Kohli ends with no matchup weakness, which is the honest
+  answer at a 5% family-wise error rate.
+- *Opponent / venue splits dropped*: measured 10.1 s for one player's 19 opponent
+  queries via `get_batting_stats`; not worth it for a weaker signal (rosters change
+  across seasons). Documented as a limitation.
+- *numpy*: already installed as a pandas dependency (not added to pyproject); used for
+  k-means and a vectorized silhouette (batting model 4.2 s -> 2.0 s measured).
+**Added analytics**: `analytics.dismissal_patterns.dismissal_kind_counts` (additive;
+team wickets by kind, rules-derived `is_team_wicket`, Super Overs excluded).
+**Measured**: archetype models ~2.0 s (batting) + ~1.0 s (bowling) once, warmed at API
+startup; weakness report 0.2-1.7 s cold per player (matchup query), cross-feature
+search ~0.6 s after warm-up.
+**Status**: active.
+
+## 2026-09-30 — Phase 17: Autonomous cricket research agent
+
+**Decision**: a planner -> allowlisted tools -> evidence -> verdict pipeline
+(`src/ipl_intelligence/research/`) with five fixed research designs, a hard budget, and
+the LLM limited to choosing a design (enum schema) and an optional summary that is
+dropped if it states any number not in the evidence. Design: `docs/RESEARCH_AGENT.md`;
+definitions: `docs/ANALYTICS_SPEC.md` "Phase 17".
+**Why**:
+- *Fixed designs, not free planning*: a free-form LLM planner would choose metrics and
+  comparisons the data can't support. Each design names its hypotheses, evidence,
+  counter-checks and stopping conditions in code, so the same question always gets the
+  same study. The AI can only pick among them, and its choice is re-planned
+  deterministically.
+- *Premise as a hypothesis*: "why did CSK struggle" presupposes a struggle; on real data
+  CSK's chase win rate after 2020 (54.3%) was above other teams' (53.4%). H0 tests the
+  premise first, and the report says so instead of explaining a struggle that didn't happen.
+- *Two-sided test for phase measures*: "worse than the league" alone lets a team-wide
+  style (e.g. slow powerplays in wins too) be blamed for losses; "different in losses than
+  wins" alone ignores that every team's losses look worse. Both must hold for
+  *supported*; one alone is *mixed*, reported as such.
+- *Holm correction*: six phase measures per team and ~14 teams per ranking; without it a
+  "significant" finding would be expected by chance in most runs.
+- *No plan truncation*: the first version cut the plan to the tool budget, which made a
+  budget-starved run look *complete*. Steps now stay in the plan and are marked
+  `skipped_budget`, and the report is *partial*.
+- *AI call cap (8 s)*: with the provider overloaded, a single summary call took ~11 s
+  before failing and held back a report that was already complete (1.4 s). The call now
+  runs with a wall-time cap and failure only adds a limitation.
+- *Vectorized permutation tests*: the Python-loop version took ~2.5 s of the chase
+  study's 2.8 s warm time; vectorized batches cut it to 1.4 s (same seed, same test).
+- *Ask routing*: `research.planner.detect` runs before the Phase 6 parser (whose "why
+  did ..." rule would otherwise answer "not implemented"), but only for general
+  questions: a match id or date, "the chase" of one match, or "find matches with a late
+  collapse" (a Universal Search listing) stay on their existing routes -- three
+  regression tests caught those overlaps.
+**Added (additive)**: `search.patterns.InningsProfile` / `innings_profiles` /
+`uncached_match_count` (phase lines per innings from the existing over states, so the
+agent reuses the Detective fact cache); `POST /api/research`; `research` on the Ask
+response.
+**Measured**: warm runs 0.13-1.9 s with 3-6 tool calls and 0 match rebuilds; cold (no
+warm-up) up to 8.8 s building 786 match analyses (docs/RESEARCH_AGENT.md §11).
+**Status**: active.
+
+## 2026-11-02 — Phase 18: Match Centre (Daily Matches) for all international formats
+
+**Decision**: add every international Test / ODI / T20I from Cricsheet as a separate,
+post-match "Daily Matches" section: the existing ingestion / rules / resolved-table
+pipelines run once per format into their own dataset, combined into one DuckDB file with
+a `format` column; a new `matchcentre` package builds a stored per-match analysis with a
+ball-by-ball replay, player cards as of the match date, venue context and
+historical-comparables projections. Design: `docs/MATCH_CENTRE.md`.
+**User choices** (asked, not assumed): Cricsheet only (no paid live API); historical
+comparables instead of a win-probability model; all formats; scoring areas only if the feed
+provides coordinates (Cricsheet doesn't, so none -- rule 16).
+**Why**:
+- *A separate dataset, not the IPL database*: every IPL query assumes IPL-only rows; mixing
+  10k internationals in would silently change every IPL number. The IPL engine is untouched.
+- *Per-format builds*: ~4.8M deliveries as Pydantic models exceed memory in one pass.
+- *Pointer publish*: the API holds the database open; Windows can't replace an open file,
+  so `combine` writes a timestamped file and swaps a `CURRENT` pointer that the API checks.
+- *Shared analytics, one new filter*: player cards call `get_batting_stats` /
+  `get_bowling_stats` with an additive `AnalyticsFilters.match_format` instead of a new
+  aggregate query (CLAUDE.md 15).
+- *Comparables, documented and backtested* (rule 17): counts of earlier matches only, no
+  hindsight; skill 0.48-0.57 vs base rate across formats. The ODI total range covers 70-75%,
+  not 80% -- worded as a statement about the comparables, not this innings.
+- *Rules additions* (rule 14): `retired not out` (not a team wicket), `handled the ball`,
+  `hit the ball twice` (team wickets, not bowler) -- an unrecognized kind used to default to
+  a team wicket. A shared maiden-over rule. No IPL number changes (none of these kinds occur
+  in IPL data; IPL tests unchanged).
+- *Custom SVG charts* for this section: the charts must redraw up to a moving replay
+  cursor and share the strip's look; they only position values the API computed (rule 1).
+**Bugs found while building**: NaN (pandas) read as a truthy "won by an innings" -- rows are
+now read as dicts with real None; the first Test backtest excluded draws (overstated wins);
+sparkline colours followed innings order instead of team; projection queries took 3.75 s per
+ODI until `ball_states` was physically sorted (0.62 s).
+**Measured**: per-format builds 170-182 s; combine 25-40 s; full ODI analysis ~2 s, stored
+load 48 ms; feed 72-77 ms warm.
+**Status**: active.
+
+## 2026-11-02 — Phase 19: "Stadium night" design system (redesign, step 1 of the rollout)
+
+**Decision**: replace the light/dark + navy-answer-surface styling with one dark theme:
+near-black pitch with fixed floodlight glows and a faint grid, frosted-glass surfaces, a
+lime interface accent, condensed display headlines (Barlow Condensed), Inter for text and
+JetBrains Mono for numbers, a floating glass navigation bar with a sliding active pill, a
+page-enter transition per section and staggered reveals (all disabled under
+`prefers-reduced-motion`). Chosen by the user from three directions.
+**How**: every existing token name (`--bg`, `--surface`, `--accent`, `--dash-*`,
+`--wire-*`) is kept and re-pointed at the new `--pp-*` tokens in `index.css`, so every
+page changed at once without touching component CSS; CLAUDE.md rule 20's wording
+("navy answer surface") updated accordingly -- the rule itself is unchanged.
+**Data colours are separate from interface colours**: a categorical palette
+(#1d9bd1, #c97a18, #8a6cf0, #6f9e18, #df4f79, fixed order) run through the dataviz
+validator on the #11161f surface -- all five checks pass (lightness band 0.48-0.67,
+chroma, CVD worst adjacent ΔE 8.5, normal-vision 26.7, contrast). The first ordering put
+green next to orange (CVD ΔE 2.9, fail) and was reordered. The lime accent is never a data
+series. Teams = slots 1-2; replay events: four = 4, six = 3, wicket = 5; runs neutral.
+**Dependencies** (rule 8, needed now): `@fontsource-variable/inter`,
+`@fontsource-variable/jetbrains-mono`, `@fontsource/barlow-condensed` -- fonts bundled
+with the app, so no runtime request to a font CDN and it works offline.
+**Status**: active; page-by-page redesign follows.
+
+## 2026-11-03 — Phase 19 steps 3-4: every page redesigned; real photos and ground maps
+
+**Pages**: one shared `PageHero` (eyebrow, display title with a lime-to-cyan highlight,
+one-line purpose) on Players, IPL Matches, Compare, Leaderboards, Archetypes, Search and
+Credits; portrait hero on the player page (photo in a lime ring over a blurred copy, the
+headline career figures); scoreboard hero on the IPL match page; shared glass form
+controls, segmented mode switch, animated switches. Search was moved onto the Ask command
+bar (it had silently lost its styling when the old `.ask-form` was removed in step 2).
+**Rule 20 fixes found on the way**: the player stat grid printed raw field names
+("OVERS DISPLAY") and unrounded rates -- now `StatTile` + `statLabel` + `formatStat`; the
+leaderboard verdict printed "228.95322939866372 strike rate, qualified under
+balls_faced >= 200" three times -- now "leads on strike rate with 228.95, qualified under
+at least 200 balls faced" (new `QualificationThreshold.describe_words()`; `describe()`
+unchanged for evidence/methodology) and shown once (`StoryView` no longer repeats the
+conclusion; `ClaimCard hideStatement`); horizontal ranking charts drew #1 at the bottom
+(Plotly order) -- `autorange: 'reversed'`; `/api/meta` sent the first season as "2007"
+(start year) so the UI showed "2007-2026" for the IPL's 2008-2026 -- it now sends the raw
+season code, which `season_labels` translates.
+**Pictures** (`scripts/fetch_media.py` -> `frontend/public/media/{players,venues}.json`):
+freely licensed Wikimedia Commons images, hot-linked (thumbnails), each with author and
+licence shown where the picture is shown and on a `/credits` page.
+- *Players by id, never by name* (rule 13): Cricsheet's register gives each player id its
+  ESPNcricinfo id; Wikidata's P2697 (ESPNcricinfo id) + P18 (image) joins on that id.
+  1,064 of 9,874 players get a photo; the project's own photo set still wins.
+- *Grounds*: no shared id, so a ground is accepted only on an exact name/alias match (case
+  and punctuation normalised, spaced initials joined: "M. A. Chidambaram" = "MA
+  Chidambaram") to a Wikidata sports venue with coordinates, a single candidate, AND within
+  75 km of a place with the city name our data records. The location check was added after
+  "St George's Park" (Port Elizabeth) matched the English football centre of that name.
+  17 renamed / sponsor-named grounds are mapped by a hand-checked list
+  (`data/external/venue_wikidata_overrides.csv`), still location-checked. Result: 175 of
+  413 grounds located (112 with a photo); 37 of 41 IPL grounds (1,202 of 1,243 IPL
+  matches). 11 names shared by several grounds are skipped as ambiguous.
+- Batched SPARQL instead of one search per ground: the per-ground search hit Wikidata's
+  rate limit (429) within minutes; batched queries finish in about a minute. Requests are
+  cached and honour Retry-After.
+**Maps**: `leaflet` (dependency, rule 8: needed now for the requested maps), OpenStreetMap
+tiles with their attribution always visible, loaded only when a map is shown (own chunk,
+43 KB gzipped), tiles tinted to the dark theme, scroll-zoom off.
+**Status**: active.

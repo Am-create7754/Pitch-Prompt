@@ -166,6 +166,10 @@ class StoryResult(BaseModel):
     limitations: list[str] = Field(default_factory=list)
     route: str = "deterministic"
     """"deterministic" | "ai" -- mirrors `investigation.models.InvestigationResult.route`."""
+    subject_player_ids: list[str] = Field(default_factory=list)
+    """Cricsheet ids of the player(s) the story is about (additive) -- lets a client
+    show the right player image/profile link without matching on display names
+    (CLAUDE.md rule 13)."""
     match_story: object | None = None
     """Set only for `StoryType.MATCH_STORY` -- the underlying Phase 9
     `investigation.models.InvestigationResult` this story was built from, preserved

@@ -89,10 +89,11 @@ class Match(BaseModel):
     team_type: str
     gender: str
     match_type: str
-    overs_scheduled: int
-    """Scheduled/nominal format overs (always 20 in the observed IPL dataset). This is
-    NOT the actual number of overs bowled in a rain-shortened innings — see
-    docs/DATA_MODEL.md."""
+    overs_scheduled: int | None
+    """Scheduled/nominal format overs (always 20 in the observed IPL dataset; 50 for
+    ODIs). None for Test matches, whose source records no `info.overs` (confirmed by
+    Phase 18 inspection of all 921 Cricsheet Tests). This is NOT the actual number of
+    overs bowled in a rain-shortened innings — see docs/DATA_MODEL.md."""
     balls_per_over: int
 
     teams: list[str]
@@ -113,6 +114,15 @@ class Match(BaseModel):
     """True iff outcome.method == "D/L" in the source."""
 
     player_of_match: list[str]
+
+    match_type_number: int | None = None
+    """Phase 18: Cricsheet's per-format running number (e.g. Test no. 2234), present on
+    international matches."""
+    win_by_innings: int | None = None
+    """Phase 18: Test innings victories (`outcome.by.innings`, alongside `by.runs`)."""
+    outcome_method: str | None = None
+    """Phase 18: raw `outcome.method` ("D/L", "Awarded") -- `dls_applied` stays the
+    boolean view of the same field."""
 
 
 class Innings(BaseModel):
@@ -145,6 +155,17 @@ class Innings(BaseModel):
     absent_hurt: list[str] = Field(default_factory=list)
     miscounted_overs: dict | None = None
     """Raw pass-through of Cricsheet's own over-miscount annotation, when present."""
+
+    declared: bool = False
+    """Phase 18: the batting side declared (Tests; `innings.declared` in the source)."""
+    penalty_runs_pre: int = 0
+    penalty_runs_post: int = 0
+    """Phase 18: innings-level penalty runs (`innings.penalty_runs.pre/post`), awarded
+    to the batting side but recorded on NO delivery -- so they are NOT in `total_runs`.
+    Scorecard total = total_runs + penalty_runs_pre + penalty_runs_post."""
+    powerplays: list[dict] = Field(default_factory=list)
+    """Phase 18: the recorded powerplay spans (`[{"from": 0.1, "to": 9.6, "type":
+    "mandatory"}, ...]`, over.ball notation, 0-indexed overs) -- ODIs and T20Is only."""
 
 
 class Delivery(BaseModel):

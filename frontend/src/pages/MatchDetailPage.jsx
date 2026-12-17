@@ -6,6 +6,10 @@ import { LoadingState, ErrorState } from '../components/common/States'
 import ErrorBoundary from '../components/common/ErrorBoundary'
 import ChartRenderer from '../components/charts/ChartRenderer'
 import InvestigationView from '../components/structured/InvestigationView'
+import { TeamPill } from '../components/dashboard/primitives'
+import { formatDate } from '../utils/metaLabels'
+import { formatSeason, useSeasonLabels } from '../utils/seasons'
+import GroundBackdrop from '../components/media/GroundBackdrop'
 import './match-page.css'
 
 const INVESTIGATION_TYPES = [
@@ -27,6 +31,36 @@ function ResultLine({ match }) {
   }
   if (match.result_special) return <p className="match-result">{match.result_special}</p>
   return null
+}
+
+/** Scoreboard hero: the event line, each side with its innings score in display type
+ * (the winner bright, the other dimmed) and the result. */
+function MatchHero({ match }) {
+  const seasonLabels = useSeasonLabels()
+  const regular = match.innings.filter((i) => !i.is_super_over)
+  return (
+    <header className="match-hero">
+      <GroundBackdrop venueId={match.venue_id} />
+      <span className="eyebrow">
+        IPL {formatSeason(match.season_raw, seasonLabels)} · {formatDate(match.start_date)} · {match.venue_display_name || match.venue_id}
+        {match.dls_applied ? ' · DLS' : ''}
+      </span>
+      <div className="match-hero-board">
+        {match.teams.map((team) => {
+          const inn = regular.find((i) => i.batting_team === team)
+          return (
+            <div key={team} className={`match-hero-row ${match.winner === team ? 'won' : match.winner ? 'lost' : ''}`}>
+              <TeamPill name={team} />
+              <span className="match-hero-team">{team}</span>
+              <span className="match-hero-score">{inn ? `${inn.runs}/${inn.wickets}` : '—'}</span>
+              <span className="match-hero-overs">{inn ? `${inn.overs_display} ov` : ''}</span>
+            </div>
+          )
+        })}
+      </div>
+      <ResultLine match={match} />
+    </header>
+  )
 }
 
 export default function MatchDetailPage() {
@@ -67,12 +101,7 @@ export default function MatchDetailPage() {
 
   return (
     <div className="container match-page">
-      <h1>{match.teams.join(' vs ')}</h1>
-      <p className="match-meta">
-        {match.venue_display_name || match.venue_id} · {match.start_date} · {match.season_raw}
-        {match.dls_applied ? ' · D/L applied' : ''}
-      </p>
-      <ResultLine match={match} />
+      <MatchHero match={match} />
 
       <div className="innings-cards">
         {match.innings.map((inn) => (

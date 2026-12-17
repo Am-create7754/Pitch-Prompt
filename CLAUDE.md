@@ -204,6 +204,25 @@ forbid fabricating a picture, a probability, or a hypothetical the data doesn't
 support; this one forbids fabricating a false sense of exactness about "how much
 better" one thing is than another.
 
+## 20. Every user-facing result ships with its presentation
+
+A new feature, query intent, result type or backend output that a user can see is not
+done until it has its UI: a view built from the shared answer components
+(`frontend/src/components/dashboard/primitives.jsx` -- `PlayerLine`, `TeamPill`,
+`StatTile`, `HeadlineBadge`, `MatchMeta`, `MatchLink`, `EmptyResult` -- plus the
+existing comparison / profile / leaderboard / matchup / record views), rendered on the
+shared answer surface (`.answer-surface` / `.dash` in `dashboard.css`, on the "Stadium night" tokens in `frontend/src/index.css`), and
+a frontend test. Never leave it to fall through to raw text, a `key=value` dump, a
+Python/dataclass repr, raw field names or ids (`kings_xi_punjab`, `strike_rate`), or
+unrounded floats -- and don't "postpone presentation" to a later phase. Reader-facing
+strings the backend composes (claims, methodology, interpretation lines) follow the
+same rule: format numbers (whole numbers exact, rates to 2 decimals) and describe
+filters in words where the sentence is built. Show players with `PlayerLine` (photo or
+initials), teams/venues by their dataset names from `/api/meta` (`team_labels`,
+`venue_labels`), and state capped or empty results honestly ("first 10 shown",
+"a proven result, not missing data"). Anything without a dedicated view still renders
+through the generic labelled `DataView` -- that is the floor, not the goal.
+
 ## Working conventions
 
 - Python 3.11+, `src/` layout, package name `ipl_intelligence`.

@@ -1,0 +1,1432 @@
+{
+ "bumrah": {
+  "report": {
+   "player_id": "462411b3",
+   "display_name": "JJ Bumrah",
+   "primary_role": "bowling",
+   "dna": {
+    "batting": {
+     "player_id": "462411b3",
+     "display_name": "JJ Bumrah",
+     "role": "batting",
+     "eligible": false,
+     "eligibility_reason": "Needs at least 500 balls faced for a DNA profile; has 86.",
+     "sample": 86,
+     "minimum_sample": 500,
+     "matches": 33,
+     "population_size": 140,
+     "dimensions": [
+      {
+       "key": "strike_rate",
+       "label": "Strike rate",
+       "group": "Scoring",
+       "unit": "runs per 100 balls",
+       "definition": "Runs per 100 balls faced.",
+       "value": 87.20930232558139,
+       "sample": 86,
+       "minimum_sample": 500,
+       "percentile": null,
+       "z": null,
+       "population_median": 135.5828663032725,
+       "standing": null,
+       "missing_reason": null
+      },
+      {
+       "key": "average",
+       "label": "Batting average",
+       "group": "Scoring",
+       "unit": "runs per dismissal",
+       "definition": "Runs per dismissal (undefined with no dismissals).",
+       "value": 9.375,
+       "sample": 86,
+       "minimum_sample": 500,
+       "percentile": null,
+       "z": null,
+       "population_median": 28.407967032967033,
+       "standing": null,
+       "missing_reason": null
+      },
+      {
+       "key": "boundary_percentage",
+       "label": "Boundary frequency",
+       "group": "Scoring",
+       "unit": "% of balls faced",
+       "definition": "Fours and sixes hit per 100 balls faced.",
+       "value": 8.13953488372093,
+       "sample": 86,
+       "minimum_sample": 500,
+       "percentile": null,
+       "z": null,
+       "population_median": 17.74591520047466,
+       "standing": null,
+       "missing_reason": null
+      },
+      {
+       "key": "six_share",
+       "label": "Six share of boundaries",
+       "group": "Scoring",
+       "unit": "% of boundaries",
+       "definition": "Sixes as a share of all boundaries hit -- power versus placement.",
+       "value": 14.285714285714285,
+       "sample": 86,
+       "minimum_sample": 500,
+       "percentile": null,
+       "z": null,
+       "population_median": 31.656767344875522,
+       "standing": null,
+       "missing_reason": null
+      },
+      {
+       "key": "dot_ball_percentage",
+       "label": "Dot-ball rate",
+       "group": "Scoring",
+       "unit": "% of balls faced",
+       "definition": "Balls faced that produced no run for the batter, per 100.",
+       "value": 36.04651162790697,
+       "sample": 86,
+       "minimum_sample": 500,
+       "percentile": null,
+       "z": null,
+       "population_median": 31.237225339407104,
+       "standing": null,
+       "missing_reason": null
+      },
+      {
+       "key": "thirty_plus_rate",
+       "label": "30+ score rate",
+       "group": "Consistency",
+       "unit": "% of innings",
+       "definition": "Innings of 30 or more per 100 innings.",
+       "value": 0.0,
+       "sample": 86,
+       "minimum_sample": 500,
+       "percentile": null,
+       "z": null,
+       "population_median": 32.85545623207961,
+       "standing": null,
+       "missing_reason": null
+      },
+      {
+       "key": "conversion_rate",
+       "label": "Conversion of starts",
+       "group": "Consistency",
+       "unit": "% of 30+ innings",
+       "definition": "Share of the player's 30+ innings that became 50+ (fifties + hundreds); undefined with no 30+ innings.",
+       "value": null,
+       "sample": 86,
+       "minimum_sample": 500,
+       "percentile": null,
+       "z": null,
+       "population_median": 42.42424242424242,
+       "standing": null,
+       "missing_reason": "undefined for this player (e.g. no dismissals / wickets)"
+      },
+      {
+       "key": "powerplay_strike_rate",
+       "label": "Powerplay strike rate",
+       "group": "Phase profile",
+       "unit": "runs per 100 balls",
+       "definition": "Strike rate in the powerplay (overs 1–6); needs 60+ balls in that phase.",
+       "value": null,
+       "sample": 0,
+       "minimum_sample": 60,
+       "percentile": null,
+       "z": null,
+       "population_median": 121.97231833910034,
+       "standing": null,
+       "missing_reason": "only 0 balls in this phase (needs 60)"
+      },
+      {
+       "key": "middle_strike_rate",
+       "label": "Middle-overs strike rate",
+       "group": "Phase profile",
+       "unit": "runs per 100 balls",
+       "definition": "Strike rate in the middle (overs 7–15); needs 60+ balls in that phase.",
+       "value": null,
+       "sample": 7,
+       "minimum_sample": 60,
+       "percentile": null,
+       "z": null,
+       "population_median": 126.5042192401359,
+       "standing": null,
+       "missing_reason": "only 7 balls in this phase (needs 60)"
+      },
+      {
+       "key": "death_strike_rate",
+       "label": "Death-over strike rate",
+       "group": "Phase profile",
+       "unit": "runs per 100 balls",
+       "definition": "Strike rate in the death (overs 16–20); needs 60+ balls in that phase.",
+       "value": 82.27848101265823,
+       "sample": 79,
+       "minimum_sample": 60,
+       "percentile": null,
+       "z": null,
+       "population_median": 169.61325966850828,
+       "standing": null,
+       "missing_reason": null
+      },
+      {
+       "key": "powerplay_share",
+       "label": "Powerplay usage",
+       "group": "Usage",
+       "unit": "% of balls faced",
+       "definition": "Share of the player's balls faced in the powerplay (an opener's signature).",
+       "value": 0.0,
+       "sample": 86,
+       "minimum_sample": 500,
+       "percentile": null,
+       "z": null,
+       "population_median": 27.04471876131162,
+       "standing": null,
+       "missing_reason": null
+      },
+      {
+       "key": "death_share",
+       "label": "Death-over usage",
+       "group": "Usage",
+       "unit": "% of balls faced",
+       "definition": "Share of the player's balls faced in the death overs (a finisher's signature).",
+       "value": 91.86046511627907,
+       "sample": 86,
+       "minimum_sample": 500,
+       "percentile": null,
+       "z": null,
+       "population_median": 17.344969435357555,
+       "standing": null,
+       "missing_reason": null
+      }
+     ],
+     "traits": []
+    },
+    "bowling": {
+     "player_id": "462411b3",
+     "display_name": "JJ Bumrah",
+     "role": "bowling",
+     "eligible": true,
+     "eligibility_reason": null,
+     "sample": 3631,
+     "minimum_sample": 500,
+     "matches": 158,
+     "population_size": 152,
+     "dimensions": [
+      {
+       "key": "economy",
+       "label": "Economy",
+       "group": "Control",
+       "unit": "runs per over",
+       "definition": "Runs conceded (bowler-charged) per six legal balls.",
+       "value": 7.33847424951804,
+       "sample": 3631,
+       "minimum_sample": 500,
+       "percentile": 11.513157894736842,
+       "z": -1.1468076257353519,
+       "population_median": 8.20355853353701,
+       "standing": "cheaper than 88%",
+       "missing_reason": null
+      },
+      {
+       "key": "dot_ball_percentage",
+       "label": "Dot-ball rate",
+       "group": "Control",
+       "unit": "% of legal balls",
+       "definition": "Legal balls that conceded no run, per 100.",
+       "value": 39.98898375103278,
+       "sample": 3631,
+       "minimum_sample": 500,
+       "percentile": 81.25,
+       "z": 0.9895454337787983,
+       "population_median": 35.057035914802604,
+       "standing": "higher than 81%",
+       "missing_reason": null
+      },
+      {
+       "key": "boundary_percentage",
+       "label": "Boundaries conceded",
+       "group": "Control",
+       "unit": "% of legal balls",
+       "definition": "Fours and sixes conceded per 100 legal balls.",
+       "value": 14.816854860919856,
+       "sample": 3631,
+       "minimum_sample": 500,
+       "percentile": 26.644736842105267,
+       "z": -0.7824118469621781,
+       "population_median": 17.732274644175014,
+       "standing": "fewer than 73%",
+       "missing_reason": null
+      },
+      {
+       "key": "strike_rate",
+       "label": "Bowling strike rate",
+       "group": "Wicket-taking",
+       "unit": "balls per wicket",
+       "definition": "Legal balls per bowler-credited wicket (lower = strikes more often).",
+       "value": 19.41711229946524,
+       "sample": 3631,
+       "minimum_sample": 500,
+       "percentile": 28.618421052631575,
+       "z": -0.5884958425534481,
+       "population_median": 21.208921845574388,
+       "standing": "strikes more often than 71%",
+       "missing_reason": null
+      },
+      {
+       "key": "average",
+       "label": "Bowling average",
+       "group": "Wicket-taking",
+       "unit": "runs per wicket",
+       "definition": "Runs conceded per bowler-credited wicket.",
+       "value": 23.74866310160428,
+       "sample": 3631,
+       "minimum_sample": 500,
+       "percentile": 12.828947368421053,
+       "z": -1.1243026855588047,
+       "population_median": 29.345078577336643,
+       "standing": "lower than 87%",
+       "missing_reason": null
+      },
+      {
+       "key": "powerplay_economy",
+       "label": "Powerplay economy",
+       "group": "Phase profile",
+       "unit": "runs per over",
+       "definition": "Economy in the powerplay (overs 1–6); needs 60+ legal balls in that phase.",
+       "value": 6.943127962085308,
+       "sample": 1266,
+       "minimum_sample": 60,
+       "percentile": 13.732394366197184,
+       "z": -1.0047269940641441,
+       "population_median": 7.90625,
+       "standing": "cheaper than 86%",
+       "missing_reason": null
+      },
+      {
+       "key": "middle_economy",
+       "label": "Middle-overs economy",
+       "group": "Phase profile",
+       "unit": "runs per over",
+       "definition": "Economy in the middle (overs 7–15); needs 60+ legal balls in that phase.",
+       "value": 6.579617834394904,
+       "sample": 942,
+       "minimum_sample": 60,
+       "percentile": 5.629139072847682,
+       "z": -1.4382010299808243,
+       "population_median": 7.75,
+       "standing": "cheaper than 94%",
+       "missing_reason": null
+      },
+      {
+       "key": "death_economy",
+       "label": "Death-over economy",
+       "group": "Phase profile",
+       "unit": "runs per over",
+       "definition": "Economy in the death (overs 16–20); needs 60+ legal balls in that phase.",
+       "value": 8.19255094869993,
+       "sample": 1423,
+       "minimum_sample": 60,
+       "percentile": 7.291666666666667,
+       "z": -1.3698679664800764,
+       "population_median": 9.6552066772655,
+       "standing": "cheaper than 93%",
+       "missing_reason": null
+      },
+      {
+       "key": "powerplay_share",
+       "label": "Powerplay usage",
+       "group": "Usage",
+       "unit": "% of legal balls",
+       "definition": "Share of the bowler's legal balls bowled in the powerplay.",
+       "value": 34.86642798127237,
+       "sample": 3631,
+       "minimum_sample": 500,
+       "percentile": 58.223684210526315,
+       "z": 0.21285676842962095,
+       "population_median": 29.36380420138716,
+       "standing": "higher than 58%",
+       "missing_reason": null
+      },
+      {
+       "key": "death_share",
+       "label": "Death-over usage",
+       "group": "Usage",
+       "unit": "% of legal balls",
+       "definition": "Share of the bowler's legal balls bowled in the death overs.",
+       "value": 39.19030570090884,
+       "sample": 3631,
+       "minimum_sample": 500,
+       "percentile": 92.43421052631578,
+       "z": 1.5654952486391653,
+       "population_median": 23.36424544323345,
+       "standing": "higher than 92%",
+       "missing_reason": null
+      }
+     ],
+     "traits": [
+      "Death-over usage 39.19 % of legal balls — higher than 92% of qualified bowlers (median 23.36).",
+      "Middle-overs economy 6.58 runs per over — cheaper than 94% of qualified bowlers (median 7.75).",
+      "Death-over economy 8.19 runs per over — cheaper than 93% of qualified bowlers (median 9.66).",
+      "Economy 7.34 runs per over — cheaper than 88% of qualified bowlers (median 8.20)."
+     ]
+    }
+   },
+   "similar": {
+    "bowling": [
+     {
+      "player_id": "a12e1d51",
+      "display_name": "SL Malinga",
+      "role": "bowling",
+      "similarity": 0.9303,
+      "typical_gap": 0.5028,
+      "shared_dimensions": 10,
+      "total_dimensions": 10,
+      "shared_traits": [
+       {
+        "key": "death_share",
+        "label": "Death-over usage",
+        "unit": "% of legal balls",
+        "value_a": 39.19030570090884,
+        "value_b": 39.5118500176866,
+        "percentile_a": 92.43421052631578,
+        "percentile_b": 93.75,
+        "population_median": 23.36424544323345,
+        "z_gap": 0.030905017880042518,
+        "contribution": 0.17299888661257526,
+        "text": "Death-over usage: JJ Bumrah 39.19 vs SL Malinga 39.51 % of legal balls (qualified bowlers' median 23.36)."
+       },
+       {
+        "key": "death_economy",
+        "label": "Death-over economy",
+        "unit": "runs per over",
+        "value_a": 8.19255094869993,
+        "value_b": 7.863921217547001,
+        "percentile_a": 7.291666666666667,
+        "percentile_b": 3.125,
+        "population_median": 9.6552066772655,
+        "z_gap": 0.28524637299748146,
+        "contribution": 0.15694824870655855,
+        "text": "Death-over economy: JJ Bumrah 8.19 vs SL Malinga 7.86 runs per over (qualified bowlers' median 9.66)."
+       },
+       {
+        "key": "average",
+        "label": "Bowling average",
+        "unit": "runs per wicket",
+        "value_a": 23.74866310160428,
+        "value_b": 19.8,
+        "percentile_a": 12.828947368421053,
+        "percentile_b": 0.9868421052631579,
+        "population_median": 29.345078577336643,
+        "z_gap": 0.7189306402561,
+        "contribution": 0.14345421872479824,
+        "text": "Bowling average: JJ Bumrah 23.75 vs SL Malinga 19.80 runs per wicket (qualified bowlers' median 29.35)."
+       }
+      ],
+      "differences": [],
+      "explanation": "Both sit on the same side of the qualified bowlers' average on death-over usage, death-over economy, bowling average. Typical gap per dimension: 0.50 standard deviations."
+     },
+     {
+      "player_id": "45c2196c",
+      "display_name": "DE Bollinger",
+      "role": "bowling",
+      "similarity": 0.9211,
+      "typical_gap": 0.7073,
+      "shared_dimensions": 9,
+      "total_dimensions": 10,
+      "shared_traits": [
+       {
+        "key": "death_economy",
+        "label": "Death-over economy",
+        "unit": "runs per over",
+        "value_a": 8.19255094869993,
+        "value_b": 7.487179487179487,
+        "percentile_a": 7.291666666666667,
+        "percentile_b": 1.0416666666666665,
+        "population_median": 9.6552066772655,
+        "z_gap": 0.6122533415000353,
+        "contribution": 0.1863569129777504,
+        "text": "Death-over economy: JJ Bumrah 8.19 vs DE Bollinger 7.49 runs per over (qualified bowlers' median 9.66)."
+       },
+       {
+        "key": "death_share",
+        "label": "Death-over usage",
+        "unit": "% of legal balls",
+        "value_a": 39.19030570090884,
+        "value_b": 40.625,
+        "percentile_a": 92.43421052631578,
+        "percentile_b": 95.06578947368422,
+        "population_median": 23.36424544323345,
+        "z_gap": 0.1378946871465092,
+        "contribution": 0.1830216212703198,
+        "text": "Death-over usage: JJ Bumrah 39.19 vs DE Bollinger 40.62 % of legal balls (qualified bowlers' median 23.36)."
+       },
+       {
+        "key": "average",
+        "label": "Bowling average",
+        "unit": "runs per wicket",
+        "value_a": 23.74866310160428,
+        "value_b": 18.72972972972973,
+        "percentile_a": 12.828947368421053,
+        "percentile_b": 0.3289473684210526,
+        "population_median": 29.345078577336643,
+        "z_gap": 0.9137940841239398,
+        "contribution": 0.1572695398299357,
+        "text": "Bowling average: JJ Bumrah 23.75 vs DE Bollinger 18.73 runs per wicket (qualified bowlers' median 29.35)."
+       }
+      ],
+      "differences": [
+       {
+        "key": "powerplay_share",
+        "label": "Powerplay usage",
+        "unit": "% of legal balls",
+        "value_a": 34.86642798127237,
+        "value_b": 56.25,
+        "percentile_a": 58.223684210526315,
+        "percentile_b": 91.11842105263158,
+        "population_median": 29.36380420138716,
+        "z_gap": 1.162429991611255,
+        "contribution": 0.020091728173859312,
+        "text": "Powerplay usage: JJ Bumrah 34.87 vs DE Bollinger 56.25 % of legal balls (qualified bowlers' median 29.36)."
+       }
+      ],
+      "explanation": "Both sit on the same side of the qualified bowlers' average on death-over economy, death-over usage, bowling average. They differ most on powerplay usage. Typical gap per dimension: 0.71 standard deviations."
+     },
+     {
+      "player_id": "3a60e0b5",
+      "display_name": "WD Parnell",
+      "role": "bowling",
+      "similarity": 0.8666,
+      "typical_gap": 0.5641,
+      "shared_dimensions": 10,
+      "total_dimensions": 10,
+      "shared_traits": [
+       {
+        "key": "middle_economy",
+        "label": "Middle-overs economy",
+        "unit": "runs per over",
+        "value_a": 6.579617834394904,
+        "value_b": 6.9,
+        "percentile_a": 5.629139072847682,
+        "percentile_b": 11.589403973509933,
+        "population_median": 7.75,
+        "z_gap": 0.3703424115468872,
+        "contribution": 0.17429086983950434,
+        "text": "Middle-overs economy: JJ Bumrah 6.58 vs WD Parnell 6.90 runs per over (qualified bowlers' median 7.75)."
+       },
+       {
+        "key": "death_share",
+        "label": "Death-over usage",
+        "unit": "% of legal balls",
+        "value_a": 39.19030570090884,
+        "value_b": 31.950207468879665,
+        "percentile_a": 92.43421052631578,
+        "percentile_b": 77.30263157894737,
+        "population_median": 23.36424544323345,
+        "z_gap": 0.6958772201493347,
+        "contribution": 0.15449754166899668,
+        "text": "Death-over usage: JJ Bumrah 39.19 vs WD Parnell 31.95 % of legal balls (qualified bowlers' median 23.36)."
+       },
+       {
+        "key": "death_economy",
+        "label": "Death-over economy",
+        "unit": "runs per over",
+        "value_a": 8.19255094869993,
+        "value_b": 8.7012987012987,
+        "percentile_a": 7.291666666666667,
+        "percentile_b": 18.40277777777778,
+        "population_median": 9.6552066772655,
+        "z_gap": 0.4415864952032843,
+        "contribution": 0.14431107997675713,
+        "text": "Death-over economy: JJ Bumrah 8.19 vs WD Parnell 8.70 runs per over (qualified bowlers' median 9.66)."
+       }
+      ],
+      "differences": [],
+      "explanation": "Both sit on the same side of the qualified bowlers' average on middle-overs economy, death-over usage, death-over economy. Typical gap per dimension: 0.56 standard deviations."
+     }
+    ]
+   },
+   "archetypes": {
+    "bowling": {
+     "archetype": {
+      "id": "bowling-1",
+      "role": "bowling",
+      "name": "Wicket-taking new-ball and death-overs bowler",
+      "size": 54,
+      "factors": [
+       {
+        "key": "control",
+        "label": "Control (runs saved)",
+        "score": 0.214
+       },
+       {
+        "key": "wicket_threat",
+        "label": "Wicket threat",
+        "score": 0.653
+       },
+       {
+        "key": "new_ball",
+        "label": "New-ball usage",
+        "score": 0.773
+       },
+       {
+        "key": "death",
+        "label": "Death-over usage",
+        "score": 0.702
+       }
+      ],
+      "defining_features": [
+       {
+        "key": "dot_ball_percentage",
+        "label": "Dot-ball rate",
+        "unit": "% of legal balls",
+        "centre_z": 0.861,
+        "members_mean": 39.4218,
+        "population_median": 35.057035914802604,
+        "direction": "above"
+       },
+       {
+        "key": "powerplay_share",
+        "label": "Powerplay usage",
+        "unit": "% of legal balls",
+        "centre_z": 0.773,
+        "members_mean": 45.17,
+        "population_median": 29.36380420138716,
+        "direction": "above"
+       },
+       {
+        "key": "death_share",
+        "label": "Death-over usage",
+        "unit": "% of legal balls",
+        "centre_z": 0.702,
+        "members_mean": 30.2517,
+        "population_median": 23.36424544323345,
+        "direction": "above"
+       },
+       {
+        "key": "average",
+        "label": "Bowling average",
+        "unit": "runs per wicket",
+        "centre_z": -0.677,
+        "members_mean": 26.206,
+        "population_median": 29.345078577336643,
+        "direction": "below"
+       },
+       {
+        "key": "strike_rate",
+        "label": "Bowling strike rate",
+        "unit": "balls per wicket",
+        "centre_z": -0.629,
+        "members_mean": 19.2528,
+        "population_median": 21.208921845574388,
+        "direction": "below"
+       }
+      ],
+      "exemplars": [
+       {
+        "player_id": "c33d8116",
+        "display_name": "Mohsin Khan"
+       },
+       {
+        "player_id": "c3d1402f",
+        "display_name": "RP Singh"
+       },
+       {
+        "player_id": "5574750c",
+        "display_name": "JC Archer"
+       },
+       {
+        "player_id": "4329fbb5",
+        "display_name": "SR Watson"
+       },
+       {
+        "player_id": "f5180fe6",
+        "display_name": "MG Johnson"
+       }
+      ],
+      "cohesion": 2.096
+     },
+     "distance": 2.71,
+     "clear": true,
+     "nearest_other": "Economical middle-overs bowler",
+     "nearest_other_id": "bowling-2",
+     "fit_text": "A clear wicket-taking new-ball and death-overs bowler: much closer to this archetype's centre than to any other."
+    }
+   },
+   "method": [
+    "Built from the same batting/bowling statistics as the rest of the app (all IPL matches, Super Overs excluded), overall and per phase.",
+    "A DNA needs at least 500 balls faced (batting) or 500 legal balls bowled (bowling); a phase dimension needs at least 60 balls in that phase.",
+    "Percentile = share of qualified players of the same role with a lower value. It places a value in the distribution; it is not a rating.",
+    "Similarity = cosine of the two players' standardized dimension vectors (each dimension as standard deviations from the qualified average), over the dimensions both have (at least 75% of them). 1 = same shape of profile, 0 = unrelated, −1 = opposite.",
+    "Typical gap = root-mean-square difference of those standardized values: how far apart the actual numbers are.",
+    "Batters are only compared with batters and bowlers with bowlers."
+   ]
+  },
+  "visualizations": {
+   "dna_bowling": {
+    "spec_type": "dna_profile",
+    "title": "Bowling DNA — JJ Bumrah",
+    "subtitle": "Percentile among 152 qualified bowlers (50 = median; a position, not a rating)",
+    "x_label": "Percentile",
+    "y_label": "",
+    "y2_label": null,
+    "series": [
+     {
+      "kind": "bar",
+      "name": "JJ Bumrah",
+      "points": [
+       {
+        "x": 11.5,
+        "y": "Economy",
+        "label": "JJ Bumrah — Economy: 7.34 runs per over (12th percentile)",
+        "meta": {}
+       },
+       {
+        "x": 81.2,
+        "y": "Dot-ball rate",
+        "label": "JJ Bumrah — Dot-ball rate: 39.99 % of legal balls (81th percentile)",
+        "meta": {}
+       },
+       {
+        "x": 26.6,
+        "y": "Boundaries conceded",
+        "label": "JJ Bumrah — Boundaries conceded: 14.82 % of legal balls (27th percentile)",
+        "meta": {}
+       },
+       {
+        "x": 28.6,
+        "y": "Bowling strike rate",
+        "label": "JJ Bumrah — Bowling strike rate: 19.42 balls per wicket (29th percentile)",
+        "meta": {}
+       },
+       {
+        "x": 12.8,
+        "y": "Bowling average",
+        "label": "JJ Bumrah — Bowling average: 23.75 runs per wicket (13th percentile)",
+        "meta": {}
+       },
+       {
+        "x": 13.7,
+        "y": "Powerplay economy",
+        "label": "JJ Bumrah — Powerplay economy: 6.94 runs per over (14th percentile)",
+        "meta": {}
+       },
+       {
+        "x": 5.6,
+        "y": "Middle-overs economy",
+        "label": "JJ Bumrah — Middle-overs economy: 6.58 runs per over (6th percentile)",
+        "meta": {}
+       },
+       {
+        "x": 7.3,
+        "y": "Death-over economy",
+        "label": "JJ Bumrah — Death-over economy: 8.19 runs per over (7th percentile)",
+        "meta": {}
+       },
+       {
+        "x": 58.2,
+        "y": "Powerplay usage",
+        "label": "JJ Bumrah — Powerplay usage: 34.87 % of legal balls (58th percentile)",
+        "meta": {}
+       },
+       {
+        "x": 92.4,
+        "y": "Death-over usage",
+        "label": "JJ Bumrah — Death-over usage: 39.19 % of legal balls (92th percentile)",
+        "meta": {}
+       }
+      ],
+      "axis": "y",
+      "color": null,
+      "orientation": "h"
+     }
+    ],
+    "reference_lines": [],
+    "annotations": [],
+    "category_labels": [
+     "Death-over usage",
+     "Powerplay usage",
+     "Death-over economy",
+     "Middle-overs economy",
+     "Powerplay economy",
+     "Bowling average",
+     "Bowling strike rate",
+     "Boundaries conceded",
+     "Dot-ball rate",
+     "Economy"
+    ],
+    "source": {
+     "role": "bowling",
+     "population_size": 152,
+     "samples": {
+      "JJ Bumrah": 3631
+     }
+    },
+    "interaction": {},
+    "supported": true,
+    "unsupported_reason": null
+   }
+  }
+ },
+ "kohli_vs_rohit": {
+  "comparison": {
+   "role": "batting",
+   "a": {
+    "player_id": "ba607b88",
+    "display_name": "V Kohli",
+    "role": "batting",
+    "eligible": true,
+    "eligibility_reason": null,
+    "sample": 6926,
+    "minimum_sample": 500,
+    "matches": 275,
+    "population_size": 140,
+    "dimensions": [
+     {
+      "key": "strike_rate",
+      "label": "Strike rate",
+      "group": "Scoring",
+      "unit": "runs per 100 balls",
+      "definition": "Runs per 100 balls faced.",
+      "value": 134.79641928963326,
+      "sample": 6926,
+      "minimum_sample": 500,
+      "percentile": 46.07142857142857,
+      "z": -0.1129253750460462,
+      "population_median": 135.5828663032725,
+      "standing": "slower than 54%",
+      "missing_reason": null
+     },
+     {
+      "key": "average",
+      "label": "Batting average",
+      "group": "Scoring",
+      "unit": "runs per dismissal",
+      "definition": "Runs per dismissal (undefined with no dismissals).",
+      "value": 40.41558441558441,
+      "sample": 6926,
+      "minimum_sample": 500,
+      "percentile": 96.07142857142857,
+      "z": 1.6885282882821406,
+      "population_median": 28.407967032967033,
+      "standing": "higher than 96%",
+      "missing_reason": null
+     },
+     {
+      "key": "boundary_percentage",
+      "label": "Boundary frequency",
+      "group": "Scoring",
+      "unit": "% of balls faced",
+      "definition": "Fours and sixes hit per 100 balls faced.",
+      "value": 16.74848397343344,
+      "sample": 6926,
+      "minimum_sample": 500,
+      "percentile": 37.5,
+      "z": -0.3924389875358769,
+      "population_median": 17.74591520047466,
+      "standing": "less often than 62%",
+      "missing_reason": null
+     },
+     {
+      "key": "six_share",
+      "label": "Six share of boundaries",
+      "group": "Scoring",
+      "unit": "% of boundaries",
+      "definition": "Sixes as a share of all boundaries hit -- power versus placement.",
+      "value": 27.241379310344826,
+      "sample": 6926,
+      "minimum_sample": 500,
+      "percentile": 34.64285714285714,
+      "z": -0.4546433113921439,
+      "population_median": 31.656767344875522,
+      "standing": "lower than 65%",
+      "missing_reason": null
+     },
+     {
+      "key": "dot_ball_percentage",
+      "label": "Dot-ball rate",
+      "group": "Scoring",
+      "unit": "% of balls faced",
+      "definition": "Balls faced that produced no run for the batter, per 100.",
+      "value": 29.208778515737798,
+      "sample": 6926,
+      "minimum_sample": 500,
+      "percentile": 28.92857142857143,
+      "z": -0.5759546905386563,
+      "population_median": 31.237225339407104,
+      "standing": "lower than 71%",
+      "missing_reason": null
+     },
+     {
+      "key": "thirty_plus_rate",
+      "label": "30+ score rate",
+      "group": "Consistency",
+      "unit": "% of innings",
+      "definition": "Innings of 30 or more per 100 innings.",
+      "value": 49.09090909090909,
+      "sample": 6926,
+      "minimum_sample": 500,
+      "percentile": 93.21428571428572,
+      "z": 1.401475602795728,
+      "population_median": 32.85545623207961,
+      "standing": "higher than 93%",
+      "missing_reason": null
+     },
+     {
+      "key": "conversion_rate",
+      "label": "Conversion of starts",
+      "group": "Consistency",
+      "unit": "% of 30+ innings",
+      "definition": "Share of the player's 30+ innings that became 50+ (fifties + hundreds); undefined with no 30+ innings.",
+      "value": 57.03703703703704,
+      "sample": 6926,
+      "minimum_sample": 500,
+      "percentile": 83.09352517985612,
+      "z": 0.9918606699378313,
+      "population_median": 42.42424242424242,
+      "standing": "higher than 83%",
+      "missing_reason": null
+     },
+     {
+      "key": "powerplay_strike_rate",
+      "label": "Powerplay strike rate",
+      "group": "Phase profile",
+      "unit": "runs per 100 balls",
+      "definition": "Strike rate in the powerplay (overs 1–6); needs 60+ balls in that phase.",
+      "value": 129.54545454545453,
+      "sample": 2684,
+      "minimum_sample": 60,
+      "percentile": 64.0495867768595,
+      "z": 0.3520374902045975,
+      "population_median": 121.97231833910034,
+      "standing": "faster than 64%",
+      "missing_reason": null
+     },
+     {
+      "key": "middle_strike_rate",
+      "label": "Middle-overs strike rate",
+      "group": "Phase profile",
+      "unit": "runs per 100 balls",
+      "definition": "Strike rate in the middle (overs 7–15); needs 60+ balls in that phase.",
+      "value": 125.79982389198709,
+      "sample": 3407,
+      "minimum_sample": 60,
+      "percentile": 45.357142857142854,
+      "z": -0.13118050999603323,
+      "population_median": 126.5042192401359,
+      "standing": "slower than 55%",
+      "missing_reason": null
+     },
+     {
+      "key": "death_strike_rate",
+      "label": "Death-over strike rate",
+      "group": "Phase profile",
+      "unit": "runs per 100 balls",
+      "definition": "Strike rate in the death (overs 16–20); needs 60+ balls in that phase.",
+      "value": 188.38323353293413,
+      "sample": 835,
+      "minimum_sample": 60,
+      "percentile": 83.33333333333334,
+      "z": 0.9683945495046652,
+      "population_median": 169.61325966850828,
+      "standing": "faster than 83%",
+      "missing_reason": null
+     },
+     {
+      "key": "powerplay_share",
+      "label": "Powerplay usage",
+      "group": "Usage",
+      "unit": "% of balls faced",
+      "definition": "Share of the player's balls faced in the powerplay (an opener's signature).",
+      "value": 38.75252671094427,
+      "sample": 6926,
+      "minimum_sample": 500,
+      "percentile": 60.357142857142854,
+      "z": 0.43337438594667343,
+      "population_median": 27.04471876131162,
+      "standing": "higher than 60%",
+      "missing_reason": null
+     },
+     {
+      "key": "death_share",
+      "label": "Death-over usage",
+      "group": "Usage",
+      "unit": "% of balls faced",
+      "definition": "Share of the player's balls faced in the death overs (a finisher's signature).",
+      "value": 12.056020791221485,
+      "sample": 6926,
+      "minimum_sample": 500,
+      "percentile": 38.21428571428571,
+      "z": -0.6045056519365225,
+      "population_median": 17.344969435357555,
+      "standing": "lower than 62%",
+      "missing_reason": null
+     }
+    ],
+    "traits": [
+     "Batting average 40.42 runs per dismissal — higher than 96% of qualified batters (median 28.41).",
+     "30+ score rate 49.09 % of innings — higher than 93% of qualified batters (median 32.86)."
+    ]
+   },
+   "b": {
+    "player_id": "740742ef",
+    "display_name": "RG Sharma",
+    "role": "batting",
+    "eligible": true,
+    "eligibility_reason": null,
+    "sample": 5514,
+    "minimum_sample": 500,
+    "matches": 276,
+    "population_size": 140,
+    "dimensions": [
+     {
+      "key": "strike_rate",
+      "label": "Strike rate",
+      "group": "Scoring",
+      "unit": "runs per 100 balls",
+      "definition": "Runs per 100 balls faced.",
+      "value": 132.91621327529924,
+      "sample": 5514,
+      "minimum_sample": 500,
+      "percentile": 41.07142857142857,
+      "z": -0.2425118908344292,
+      "population_median": 135.5828663032725,
+      "standing": "slower than 59%",
+      "missing_reason": null
+     },
+     {
+      "key": "average",
+      "label": "Batting average",
+      "group": "Scoring",
+      "unit": "runs per dismissal",
+      "definition": "Runs per dismissal (undefined with no dismissals).",
+      "value": 29.914285714285715,
+      "sample": 5514,
+      "minimum_sample": 500,
+      "percentile": 59.64285714285714,
+      "z": 0.12512683771356978,
+      "population_median": 28.407967032967033,
+      "standing": "higher than 60%",
+      "missing_reason": null
+     },
+     {
+      "key": "boundary_percentage",
+      "label": "Boundary frequency",
+      "group": "Scoring",
+      "unit": "% of balls faced",
+      "definition": "Fours and sixes hit per 100 balls faced.",
+      "value": 17.845484221980414,
+      "sample": 5514,
+      "minimum_sample": 500,
+      "percentile": 51.07142857142857,
+      "z": -0.06446513678804949,
+      "population_median": 17.74591520047466,
+      "standing": "more often than 51%",
+      "missing_reason": null
+     },
+     {
+      "key": "six_share",
+      "label": "Six share of boundaries",
+      "group": "Scoring",
+      "unit": "% of boundaries",
+      "definition": "Sixes as a share of all boundaries hit -- power versus placement.",
+      "value": 32.82520325203252,
+      "sample": 5514,
+      "minimum_sample": 500,
+      "percentile": 58.214285714285715,
+      "z": 0.11054792939820456,
+      "population_median": 31.656767344875522,
+      "standing": "higher than 58%",
+      "missing_reason": null
+     },
+     {
+      "key": "dot_ball_percentage",
+      "label": "Dot-ball rate",
+      "group": "Scoring",
+      "unit": "% of balls faced",
+      "definition": "Balls faced that produced no run for the batter, per 100.",
+      "value": 33.38774029742474,
+      "sample": 5514,
+      "minimum_sample": 500,
+      "percentile": 70.35714285714286,
+      "z": 0.369681209524633,
+      "population_median": 31.237225339407104,
+      "standing": "higher than 70%",
+      "missing_reason": null
+     },
+     {
+      "key": "thirty_plus_rate",
+      "label": "30+ score rate",
+      "group": "Consistency",
+      "unit": "% of innings",
+      "definition": "Innings of 30 or more per 100 innings.",
+      "value": 36.594202898550726,
+      "sample": 5514,
+      "minimum_sample": 500,
+      "percentile": 61.78571428571429,
+      "z": 0.3876846601869368,
+      "population_median": 32.85545623207961,
+      "standing": "higher than 62%",
+      "missing_reason": null
+     },
+     {
+      "key": "conversion_rate",
+      "label": "Conversion of starts",
+      "group": "Consistency",
+      "unit": "% of 30+ innings",
+      "definition": "Share of the player's 30+ innings that became 50+ (fifties + hundreds); undefined with no 30+ innings.",
+      "value": 50.495049504950494,
+      "sample": 5514,
+      "minimum_sample": 500,
+      "percentile": 70.86330935251799,
+      "z": 0.5628581370694558,
+      "population_median": 42.42424242424242,
+      "standing": "higher than 71%",
+      "missing_reason": null
+     },
+     {
+      "key": "powerplay_strike_rate",
+      "label": "Powerplay strike rate",
+      "group": "Phase profile",
+      "unit": "runs per 100 balls",
+      "definition": "Strike rate in the powerplay (overs 1–6); needs 60+ balls in that phase.",
+      "value": 126.42998027613413,
+      "sample": 2028,
+      "minimum_sample": 60,
+      "percentile": 56.611570247933884,
+      "z": 0.20347939870094117,
+      "population_median": 121.97231833910034,
+      "standing": "faster than 57%",
+      "missing_reason": null
+     },
+     {
+      "key": "middle_strike_rate",
+      "label": "Middle-overs strike rate",
+      "group": "Phase profile",
+      "unit": "runs per 100 balls",
+      "definition": "Strike rate in the middle (overs 7–15); needs 60+ balls in that phase.",
+      "value": 122.51229663261445,
+      "sample": 2643,
+      "minimum_sample": 60,
+      "percentile": 39.64285714285714,
+      "z": -0.31337545485941815,
+      "population_median": 126.5042192401359,
+      "standing": "slower than 60%",
+      "missing_reason": null
+     },
+     {
+      "key": "death_strike_rate",
+      "label": "Death-over strike rate",
+      "group": "Phase profile",
+      "unit": "runs per 100 balls",
+      "definition": "Strike rate in the death (overs 16–20); needs 60+ balls in that phase.",
+      "value": 181.1387900355872,
+      "sample": 843,
+      "minimum_sample": 60,
+      "percentile": 75.20325203252033,
+      "z": 0.5960840392976144,
+      "population_median": 169.61325966850828,
+      "standing": "faster than 75%",
+      "missing_reason": null
+     },
+     {
+      "key": "powerplay_share",
+      "label": "Powerplay usage",
+      "group": "Usage",
+      "unit": "% of balls faced",
+      "definition": "Share of the player's balls faced in the powerplay (an opener's signature).",
+      "value": 36.779107725788904,
+      "sample": 5514,
+      "minimum_sample": 500,
+      "percentile": 58.92857142857143,
+      "z": 0.33889252123993874,
+      "population_median": 27.04471876131162,
+      "standing": "higher than 59%",
+      "missing_reason": null
+     },
+     {
+      "key": "death_share",
+      "label": "Death-over usage",
+      "group": "Usage",
+      "unit": "% of balls faced",
+      "definition": "Share of the player's balls faced in the death overs (a finisher's signature).",
+      "value": 15.288356909684438,
+      "sample": 5514,
+      "minimum_sample": 500,
+      "percentile": 46.785714285714285,
+      "z": -0.40737696845216476,
+      "population_median": 17.344969435357555,
+      "standing": "lower than 53%",
+      "missing_reason": null
+     }
+    ],
+    "traits": []
+   },
+   "similarity": {
+    "player_id": "740742ef",
+    "display_name": "RG Sharma",
+    "role": "batting",
+    "similarity": 0.6319,
+    "typical_gap": 0.6605,
+    "shared_dimensions": 12,
+    "total_dimensions": 12,
+    "shared_traits": [
+     {
+      "key": "death_strike_rate",
+      "label": "Death-over strike rate",
+      "unit": "runs per 100 balls",
+      "value_a": 188.38323353293413,
+      "value_b": 181.1387900355872,
+      "percentile_a": 83.33333333333334,
+      "percentile_b": 75.20325203252033,
+      "population_median": 169.61325966850828,
+      "z_gap": 0.37231051020705075,
+      "contribution": 0.1668913369799556,
+      "text": "Death-over strike rate: V Kohli 188.38 vs RG Sharma 181.14 runs per 100 balls (qualified batters' median 169.61)."
+     },
+     {
+      "key": "conversion_rate",
+      "label": "Conversion of starts",
+      "unit": "% of 30+ innings",
+      "value_a": 57.03703703703704,
+      "value_b": 50.495049504950494,
+      "percentile_a": 83.09352517985612,
+      "percentile_b": 70.86330935251799,
+      "population_median": 42.42424242424242,
+      "z_gap": 0.42900253286837553,
+      "contribution": 0.16140745233416928,
+      "text": "Conversion of starts: V Kohli 57.04 vs RG Sharma 50.50 % of 30+ innings (qualified batters' median 42.42)."
+     }
+    ],
+    "differences": [
+     {
+      "key": "average",
+      "label": "Batting average",
+      "unit": "runs per dismissal",
+      "value_a": 40.41558441558441,
+      "value_b": 29.914285714285715,
+      "percentile_a": 96.07142857142857,
+      "percentile_b": 59.64285714285714,
+      "population_median": 28.407967032967033,
+      "z_gap": 1.563401450568571,
+      "contribution": 0.06108474621617907,
+      "text": "Batting average: V Kohli 40.42 vs RG Sharma 29.91 runs per dismissal (qualified batters' median 28.41)."
+     },
+     {
+      "key": "thirty_plus_rate",
+      "label": "30+ score rate",
+      "unit": "% of innings",
+      "value_a": 49.09090909090909,
+      "value_b": 36.594202898550726,
+      "percentile_a": 93.21428571428572,
+      "percentile_b": 61.78571428571429,
+      "population_median": 32.85545623207961,
+      "z_gap": 1.0137909426087912,
+      "contribution": 0.1570862322780802,
+      "text": "30+ score rate: V Kohli 49.09 vs RG Sharma 36.59 % of innings (qualified batters' median 32.86)."
+     }
+    ],
+    "explanation": "Both sit on the same side of the qualified batters' average on death-over strike rate, conversion of starts. They differ most on batting average and 30+ score rate. Typical gap per dimension: 0.66 standard deviations."
+   },
+   "note": null
+  },
+  "visualizations": {
+   "dna_batting_compare": {
+    "spec_type": "dna_profile",
+    "title": "Batting DNA — V Kohli vs RG Sharma",
+    "subtitle": "Percentile among 140 qualified batters (50 = median; a position, not a rating)",
+    "x_label": "Percentile",
+    "y_label": "",
+    "y2_label": null,
+    "series": [
+     {
+      "kind": "bar",
+      "name": "V Kohli",
+      "points": [
+       {
+        "x": 46.1,
+        "y": "Strike rate",
+        "label": "V Kohli — Strike rate: 134.80 runs per 100 balls (46th percentile)",
+        "meta": {}
+       },
+       {
+        "x": 96.1,
+        "y": "Batting average",
+        "label": "V Kohli — Batting average: 40.42 runs per dismissal (96th percentile)",
+        "meta": {}
+       },
+       {
+        "x": 37.5,
+        "y": "Boundary frequency",
+        "label": "V Kohli — Boundary frequency: 16.75 % of balls faced (38th percentile)",
+        "meta": {}
+       },
+       {
+        "x": 34.6,
+        "y": "Six share of boundaries",
+        "label": "V Kohli — Six share of boundaries: 27.24 % of boundaries (35th percentile)",
+        "meta": {}
+       },
+       {
+        "x": 28.9,
+        "y": "Dot-ball rate",
+        "label": "V Kohli — Dot-ball rate: 29.21 % of balls faced (29th percentile)",
+        "meta": {}
+       },
+       {
+        "x": 93.2,
+        "y": "30+ score rate",
+        "label": "V Kohli — 30+ score rate: 49.09 % of innings (93th percentile)",
+        "meta": {}
+       },
+       {
+        "x": 83.1,
+        "y": "Conversion of starts",
+        "label": "V Kohli — Conversion of starts: 57.04 % of 30+ innings (83th percentile)",
+        "meta": {}
+       },
+       {
+        "x": 64.0,
+        "y": "Powerplay strike rate",
+        "label": "V Kohli — Powerplay strike rate: 129.55 runs per 100 balls (64th percentile)",
+        "meta": {}
+       },
+       {
+        "x": 45.4,
+        "y": "Middle-overs strike rate",
+        "label": "V Kohli — Middle-overs strike rate: 125.80 runs per 100 balls (45th percentile)",
+        "meta": {}
+       },
+       {
+        "x": 83.3,
+        "y": "Death-over strike rate",
+        "label": "V Kohli — Death-over strike rate: 188.38 runs per 100 balls (83th percentile)",
+        "meta": {}
+       },
+       {
+        "x": 60.4,
+        "y": "Powerplay usage",
+        "label": "V Kohli — Powerplay usage: 38.75 % of balls faced (60th percentile)",
+        "meta": {}
+       },
+       {
+        "x": 38.2,
+        "y": "Death-over usage",
+        "label": "V Kohli — Death-over usage: 12.06 % of balls faced (38th percentile)",
+        "meta": {}
+       }
+      ],
+      "axis": "y",
+      "color": null,
+      "orientation": "h"
+     },
+     {
+      "kind": "bar",
+      "name": "RG Sharma",
+      "points": [
+       {
+        "x": 41.1,
+        "y": "Strike rate",
+        "label": "RG Sharma — Strike rate: 132.92 runs per 100 balls (41th percentile)",
+        "meta": {}
+       },
+       {
+        "x": 59.6,
+        "y": "Batting average",
+        "label": "RG Sharma — Batting average: 29.91 runs per dismissal (60th percentile)",
+        "meta": {}
+       },
+       {
+        "x": 51.1,
+        "y": "Boundary frequency",
+        "label": "RG Sharma — Boundary frequency: 17.85 % of balls faced (51th percentile)",
+        "meta": {}
+       },
+       {
+        "x": 58.2,
+        "y": "Six share of boundaries",
+        "label": "RG Sharma — Six share of boundaries: 32.83 % of boundaries (58th percentile)",
+        "meta": {}
+       },
+       {
+        "x": 70.4,
+        "y": "Dot-ball rate",
+        "label": "RG Sharma — Dot-ball rate: 33.39 % of balls faced (70th percentile)",
+        "meta": {}
+       },
+       {
+        "x": 61.8,
+        "y": "30+ score rate",
+        "label": "RG Sharma — 30+ score rate: 36.59 % of innings (62th percentile)",
+        "meta": {}
+       },
+       {
+        "x": 70.9,
+        "y": "Conversion of starts",
+        "label": "RG Sharma — Conversion of starts: 50.50 % of 30+ innings (71th percentile)",
+        "meta": {}
+       },
+       {
+        "x": 56.6,
+        "y": "Powerplay strike rate",
+        "label": "RG Sharma — Powerplay strike rate: 126.43 runs per 100 balls (57th percentile)",
+        "meta": {}
+       },
+       {
+        "x": 39.6,
+        "y": "Middle-overs strike rate",
+        "label": "RG Sharma — Middle-overs strike rate: 122.51 runs per 100 balls (40th percentile)",
+        "meta": {}
+       },
+       {
+        "x": 75.2,
+        "y": "Death-over strike rate",
+        "label": "RG Sharma — Death-over strike rate: 181.14 runs per 100 balls (75th percentile)",
+        "meta": {}
+       },
+       {
+        "x": 58.9,
+        "y": "Powerplay usage",
+        "label": "RG Sharma — Powerplay usage: 36.78 % of balls faced (59th percentile)",
+        "meta": {}
+       },
+       {
+        "x": 46.8,
+        "y": "Death-over usage",
+        "label": "RG Sharma — Death-over usage: 15.29 % of balls faced (47th percentile)",
+        "meta": {}
+       }
+      ],
+      "axis": "y",
+      "color": null,
+      "orientation": "h"
+     }
+    ],
+    "reference_lines": [],
+    "annotations": [],
+    "category_labels": [
+     "Death-over usage",
+     "Powerplay usage",
+     "Death-over strike rate",
+     "Middle-overs strike rate",
+     "Powerplay strike rate",
+     "Conversion of starts",
+     "30+ score rate",
+     "Dot-ball rate",
+     "Six share of boundaries",
+     "Boundary frequency",
+     "Batting average",
+     "Strike rate"
+    ],
+    "source": {
+     "role": "batting",
+     "population_size": 140,
+     "samples": {
+      "V Kohli": 6926,
+      "RG Sharma": 5514
+     }
+    },
+    "interaction": {},
+    "supported": true,
+    "unsupported_reason": null
+   }
+  }
+ }
+}

@@ -15,9 +15,17 @@ already cover.
 from __future__ import annotations
 
 import math
+import os
 
 import duckdb
 import pytest
+
+# Every API test's TestClient runs the app lifespan; skip the Phase 13 background
+# Detective warm-up there (it's covered directly by tests/unit/test_search_api.py).
+os.environ.setdefault("IPL_SEARCH_WARMUP", "0")
+# Never read a developer's repo-root `.env` during tests -- it may hold a real
+# provider key (ai.config.load_env_file); tests inject their own providers.
+os.environ["IPL_DOTENV"] = "0"
 
 NA = math.nan
 

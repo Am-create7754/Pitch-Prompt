@@ -83,6 +83,14 @@ LEADERBOARD_PHRASES: list[tuple[str, str, str, str | None]] = [
     ("best death over hitters", "batting", "strike_rate", "death"),
     ("best death bowler by economy", "bowling", "economy", "death"),
     ("best death bowlers by economy", "bowling", "economy", "death"),
+    # "best death(-over) bowlers" with no metric named: economy, the same metric the
+    # explicit "... by economy" phrases above already use for death bowling (a
+    # documented decision -- docs/DECISIONS.md "Ask works without AI credits"). The
+    # default economy qualification (300 legal balls) is applied by the leaderboard.
+    ("best death over bowlers", "bowling", "economy", "death"),
+    ("best death overs bowlers", "bowling", "economy", "death"),
+    ("best death bowlers", "bowling", "economy", "death"),
+    ("best death bowler", "bowling", "economy", "death"),
     ("highest death overs strike rate", "batting", "strike_rate", "death"),
     ("highest death over strike rate", "batting", "strike_rate", "death"),
     ("highest death strike rate", "batting", "strike_rate", "death"),

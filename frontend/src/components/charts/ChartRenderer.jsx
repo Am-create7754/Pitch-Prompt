@@ -1,5 +1,8 @@
-import { Suspense, lazy, useEffect, useState } from 'react'
+import { Suspense, lazy, useContext, useEffect, useState } from 'react'
 import { specToPlotly } from './specToPlotly'
+import { ChartThemeContext } from './chartTheme'
+import { STAT_LABELS } from '../../utils/statFormat'
+import { relabelSeasonAxis } from '../../utils/seasons'
 import './chart-renderer.css'
 
 // Plotly.js is a large dependency (~1.3MB gzipped) -- lazy-loaded so it's only
@@ -20,6 +23,12 @@ function useTheme() {
   return theme
 }
 
+function labelFields(spec) {
+  const relabelled = relabelSeasonAxis(spec, STAT_LABELS)
+  if (!Array.isArray(relabelled?.series)) return relabelled
+  return { ...relabelled, series: relabelled.series.map((s) => (STAT_LABELS[s.name] ? { ...s, name: STAT_LABELS[s.name] } : s)) }
+}
+
 /**
  * Renders one backend `VisualizationSpec` via Plotly.js (Phase 11 requirement 25-26:
  * reuse Phase 8 chart data, support hover/zoom/legend-toggle natively). Never
@@ -29,11 +38,18 @@ function useTheme() {
  * "charts accompanied by textual/metric representation... do not make meaning depend
  * only on color").
  */
-export default function ChartRenderer({ spec, title, id, highlightRange }) {
-  const theme = useTheme()
+export default function ChartRenderer({ spec, title, id, highlightRange, theme: themeOverride }) {
+  // `theme` lets an always-dark container (the dashboard views) force dark chart text
+  const autoTheme = useTheme()
+  const containerTheme = useContext(ChartThemeContext)
+  const theme = themeOverride || containerTheme || autoTheme
   if (!spec) return null
 
-  const plotly = specToPlotly(spec, { theme })
+  // Backend field names used as category values ("dot_balls") or series names
+  // ("strike_rate") are shown by their labels -- the same relabel used for season
+  // keys; every value is untouched.
+  const shown = labelFields(spec)
+  const plotly = specToPlotly(shown, { theme })
   if (plotly && highlightRange) {
     // Cross-linked evidence highlight (Phase 11 requirement 27): a temporary band
     // over [start, end] on the x-axis, added on top of the spec's own
@@ -76,7 +92,7 @@ export default function ChartRenderer({ spec, title, id, highlightRange }) {
       </Suspense>
       <figcaption className="sr-only">
         {spec.title}
-        {spec.subtitle ? ` — ${spec.subtitle}` : ''}. {(spec.series || []).map((s) => `${s.name}: ${s.points.length} points`).join('; ')}
+        {spec.subtitle ? ` — ${spec.subtitle}` : ''}. {(shown.series || []).map((s) => `${s.name}: ${s.points.length} points`).join('; ')}
       </figcaption>
     </figure>
   )

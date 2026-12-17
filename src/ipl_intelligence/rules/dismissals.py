@@ -41,11 +41,11 @@ BOWLER_CREDITED_KINDS: frozenset[str] = frozenset(
     {"bowled", "caught", "caught and bowled", "lbw", "stumped", "hit wicket"}
 )
 
-NON_TEAM_WICKET_KINDS: frozenset[str] = frozenset({"retired hurt"})
+NON_TEAM_WICKET_KINDS: frozenset[str] = frozenset({"retired hurt", "retired not out"})
 """Dismissal-shaped events that do NOT reduce the team's wickets-in-hand count."""
 
 TEAM_WICKET_NOT_BOWLER_CREDITED_KINDS: frozenset[str] = frozenset(
-    {"run out", "obstructing the field", "retired out", "timed out"}
+    {"run out", "obstructing the field", "retired out", "timed out", "handled the ball", "hit the ball twice"}
 )
 
 OBSERVED_DISMISSAL_KINDS: frozenset[str] = frozenset(

@@ -122,15 +122,30 @@ def test_followup_question(con):
     assert result.data.bowler_display_name == "K Rabada"
 
 
-# 9. ambiguous entity
+# 9. ambiguous entity -- "Kohli" is T Kohli or V Kohli. V Kohli has by far the most
+# appearances, so he is used AND the choice is stated (MEDIUM), with T Kohli offered
+# -- never a silent pick (docs/DECISIONS.md "Query understanding and clarification").
 def test_ambiguous_entity(con):
     agent = Agent(connection=con, provider=None, max_iterations=4)
     response = agent.ask("Kohli vs Rabada")
     assert response.route == Route.DETERMINISTIC
     result = response.tools_executed[0].query_result
-    assert result.status == QueryStatus.ERROR
-    assert result.error.code == QueryErrorCode.AMBIGUOUS_PLAYER
-    assert "T Kohli" in response.answer and "V Kohli" in response.answer
+    assert result.status == QueryStatus.SUCCESS
+    assert result.data.batter_display_name == "V Kohli"
+    interp = response.interpretation
+    assert interp.confidence.value == "medium"
+    assert any("T Kohli" in a and "V Kohli" in a for a in interp.assumptions)
+    assert any("T Kohli" in o.question for o in interp.options)
+
+
+# 9b. ambiguous entity with no dominant candidate -- asks, executes nothing.
+def test_ambiguous_entity_without_a_dominant_candidate_asks(con):
+    agent = Agent(connection=con, provider=None, max_iterations=4)
+    response = agent.ask("Sharma vs Rabada")
+    assert response.route == Route.CLARIFY
+    assert response.tools_executed == []
+    assert len(response.interpretation.options) >= 2
+    assert all("Sharma" in o.question for o in response.interpretation.options)
 
 
 # 10. impossible record
@@ -170,7 +185,7 @@ def test_multi_step_analytical_question(con):
         ),
     ]
     agent = Agent(connection=con, provider=FakeProvider(script), max_iterations=4)
-    response = agent.ask("Who has troubled RG Sharma the most in IPL?")
+    response = agent.ask("Which bowler has been RG Sharma's biggest headache in the IPL?")
     assert response.route == Route.AI
     assert response.iterations == 2
     tool_result = response.tools_executed[0]
@@ -179,3 +194,14 @@ def test_multi_step_analytical_question(con):
     assert tool_result.query_result.data[0].dismissals == 8
     assert "SP Narine" in response.answer
     assert response.warnings == []  # every number in the answer traces to the tool result
+
+
+# 12. A paraphrase the fixed-phrase parser never knew is now grounded deterministically
+# ("troubled" = dismissed) -- no AI call, even with a provider configured.
+def test_paraphrased_dismissal_question_is_answered_without_ai(con):
+    provider = FakeProvider(script=[ProviderResponse(text="should never be reached")])
+    agent = Agent(connection=con, provider=provider, max_iterations=4)
+    response = agent.ask("Who has troubled RG Sharma the most in IPL?")
+    assert response.route == Route.DETERMINISTIC
+    assert provider.calls == []
+    assert response.tools_executed[0].query_result.data[0].bowler_display_name == "SP Narine"

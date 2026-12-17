@@ -79,8 +79,8 @@ class AnalyticsBuildError(RuntimeError):
     tables are missing from the database. Never writes partial output."""
 
 
-def build_resolved_tables(processed_dir: Path) -> dict[str, Path]:
-    db_path = processed_dir / "ipl.duckdb"
+def build_resolved_tables(processed_dir: Path, db_filename: str = "ipl.duckdb") -> dict[str, Path]:
+    db_path = processed_dir / db_filename
     if not db_path.exists():
         raise AnalyticsBuildError(
             f"{db_path} not found. Run `python -m ipl_intelligence.ingestion` and "

@@ -148,7 +148,7 @@ def _parse_loaded(raw: dict[str, Any], path: Path) -> ParsedMatch:
         team_type=info["team_type"],
         gender=info["gender"],
         match_type=info["match_type"],
-        overs_scheduled=info["overs"],
+        overs_scheduled=info.get("overs") if info["match_type"] == "Test" else info["overs"],
         balls_per_over=info["balls_per_over"],
         teams=list(teams),
         toss_winner=info["toss"]["winner"],
@@ -160,6 +160,9 @@ def _parse_loaded(raw: dict[str, Any], path: Path) -> ParsedMatch:
         eliminator_winner=outcome.get("eliminator"),
         dls_applied=outcome.get("method") == "D/L",
         player_of_match=info.get("player_of_match", []),
+        match_type_number=info.get("match_type_number"),
+        win_by_innings=by.get("innings"),
+        outcome_method=outcome.get("method"),
     )
 
     registry_people: dict[str, str] = info.get("registry", {}).get("people", {})
@@ -193,7 +196,11 @@ def _parse_loaded(raw: dict[str, Any], path: Path) -> ParsedMatch:
                 total_wickets=len(innings_dismissals),
                 delivery_count=len(innings_deliveries),
                 absent_hurt=raw_innings.get("absent_hurt", []),
-                miscounted_overs=raw_innings.get("miscounted_overs"),
+                miscounted_overs=_normalize_miscounted(raw_innings.get("miscounted_overs")),
+                declared=bool(raw_innings.get("declared", False)),
+                penalty_runs_pre=int((raw_innings.get("penalty_runs") or {}).get("pre", 0)),
+                penalty_runs_post=int((raw_innings.get("penalty_runs") or {}).get("post", 0)),
+                powerplays=list(raw_innings.get("powerplays", [])),
             )
         )
 
@@ -205,6 +212,21 @@ def _parse_loaded(raw: dict[str, Any], path: Path) -> ParsedMatch:
         player_registry_entries=player_registry_entries,
         team_raw_names=set(teams),
     )
+
+
+def _normalize_miscounted(value: dict | None) -> dict | None:
+    """Phase 18: a few real Test records store the ball count as a string
+    (`{"33": {"balls": "5"}}`, 2 innings) where every other record has an int --
+    normalized to int (lossless) so the column has one type."""
+    if not value:
+        return value
+    out = {}
+    for over, entry in value.items():
+        entry = dict(entry)
+        if isinstance(entry.get("balls"), str) and entry["balls"].isdigit():
+            entry["balls"] = int(entry["balls"])
+        out[over] = entry
+    return out
 
 
 def _parse_deliveries(

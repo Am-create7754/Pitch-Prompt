@@ -2,8 +2,8 @@
 
 Deterministic mode (the default -- no flags, no API key needed) runs entirely through
 Phase 6/5; `--ai` additionally enables the bounded AI tool-orchestration loop when
-`ANTHROPIC_API_KEY` is configured (and explains clearly, without crashing, when it
-isn't). `--debug` prints route/tools/timing metadata after each answer -- never
+an AI provider is configured -- `OPENAI_API_KEY` (the default provider) or
+`ANTHROPIC_API_KEY` -- and explains clearly, without crashing, when neither is. `--debug` prints route/tools/timing metadata after each answer -- never
 internal chain-of-thought, just the same fields `AgentResponse` already exposes.
 """
 
@@ -79,7 +79,7 @@ def _write_investigation_report(response, processed_dir: Path, open_in_browser: 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m ipl_intelligence.ai", description="IPL Intelligence Agent")
-    parser.add_argument("--ai", action="store_true", help="Enable the AI tool-orchestration route (requires ANTHROPIC_API_KEY or OPENAI_API_KEY).")
+    parser.add_argument("--ai", action="store_true", help="Enable the AI tool-orchestration route (requires OPENAI_API_KEY, or ANTHROPIC_API_KEY).")
     parser.add_argument("--debug", action="store_true", help="Print route/tool/timing diagnostics after each answer.")
     parser.add_argument("--report", action="store_true", help="For an investigation question, also write the mini match HTML report (with an Investigation section).")
     parser.add_argument("--open", action="store_true", help="Open the report in the default browser (implies --report).")
@@ -105,12 +105,12 @@ def main(argv: list[str] | None = None) -> int:
         print(f"Dataset: IPL {season_min}-{season_max}")
         if args.ai and agent.provider is None:
             print(
-                f"(--ai requested but neither {config.API_KEY_ENV_VAR} nor {config.OPENAI_API_KEY_ENV_VAR} "
-                "is set -- running in deterministic mode only)"
+                f"(--ai requested but none of {config.OPENAI_API_KEY_ENV_VAR}, {config.API_KEY_ENV_VAR} or "
+                f"{config.GEMINI_API_KEY_ENV_VAR} is set -- running in deterministic mode only)"
             )
         elif args.ai and args.debug:
             provider_choice = config.resolve_provider_choice()
-            model = config.get_model() if provider_choice == "anthropic" else config.get_openai_model()
+            model = {"anthropic": config.get_model, "gemini": config.get_gemini_model}.get(provider_choice, config.get_openai_model)()
             print(f"(AI provider: {provider_choice}, model: {model})")
         elif not args.ai:
             print("(deterministic mode -- pass --ai to enable AI-assisted reasoning for complex questions)")

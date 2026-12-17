@@ -22,6 +22,7 @@ def no_ai_env(monkeypatch):
     configured" state, regardless of what's actually set in the real environment."""
     monkeypatch.delenv(config.API_KEY_ENV_VAR, raising=False)
     monkeypatch.delenv(config.OPENAI_API_KEY_ENV_VAR, raising=False)
+    monkeypatch.delenv(config.GEMINI_API_KEY_ENV_VAR, raising=False)
     monkeypatch.delenv(config.PROVIDER_ENV_VAR, raising=False)
 
 
@@ -78,7 +79,9 @@ def test_create_agent_without_any_key_has_no_provider(no_ai_env, synthetic_analy
 def test_create_agent_with_openai_key_only_constructs_openai_provider(no_ai_env, monkeypatch, synthetic_analytics_db):
     monkeypatch.setenv(config.OPENAI_API_KEY_ENV_VAR, "sk-fake-openai-key")
     agent = create_agent(synthetic_analytics_db, use_ai=True)
-    assert type(agent.provider).__name__ == "OpenAIProvider"
+    # wrapped in the credit/outage circuit breaker (ai.provider.GuardedProvider)
+    assert type(agent.provider).__name__ == "GuardedProvider"
+    assert type(agent.provider.inner).__name__ == "OpenAIProvider"
 
 
 def test_create_agent_use_ai_false_never_constructs_a_provider(no_ai_env, monkeypatch, synthetic_analytics_db):
@@ -97,7 +100,7 @@ def test_deterministic_questions_work_with_no_provider(synthetic_analytics_db):
 def test_ai_needing_question_with_no_provider_explains_rather_than_crashes(synthetic_analytics_db):
     agent = Agent(connection=synthetic_analytics_db, provider=None, max_iterations=4)
     response = agent.ask("Compare Player One and Player Two at their peaks")
-    assert response.route == Route.BLOCKED
+    assert response.route == Route.CLARIFY  # grounded options, asked back -- never a crash
     assert response.answer  # a real, non-empty explanation, not an exception
 
 

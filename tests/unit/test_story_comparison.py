@@ -94,3 +94,18 @@ def test_season_progression_only_at_deep_dive(synthetic_analytics_db):
     deep = build_comparison_story(["P1", "P2"], "batting", "q", synthetic_analytics_db, depth=AnswerDepth.DEEP_DIVE)
     assert not any(s.title == "Season progression" for s in quick.sections)
     assert any(s.title == "Season progression" for s in deep.sections)
+
+
+def test_reader_facing_text_has_no_repr_or_long_floats(synthetic_analytics_db):
+    """Claim sentences and methodology are shown to users as-is: values to 2 decimals
+    (whole numbers exact), the scope in words -- never `AnalyticsFilters(...)`. The
+    unrounded values stay in `dimension_results` for anything that computes."""
+    import re
+
+    story = build_comparison_story(["P1", "P2"], "batting", "q", synthetic_analytics_db, depth=AnswerDepth.ANALYSIS)
+    text = " ".join([c.statement for c in story.claims] + story.methodology)
+    assert "AnalyticsFilters" not in text and "=None" not in text
+    assert not re.search(r"\d+\.\d{3,}", text)
+    assert "Comparison scope: all IPL matches (Super Overs excluded)." in story.methodology
+    runs_claim = next(c.statement for c in story.claims if c.statement.startswith("Player One leads in runs"))
+    assert "Player One 168 vs Player Two 1" in runs_claim and "(difference: 167)" in runs_claim

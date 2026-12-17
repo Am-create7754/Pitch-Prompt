@@ -69,7 +69,7 @@ def _require_parquet(processed_dir: Path, name: str) -> pd.DataFrame:
     return pd.read_parquet(path)
 
 
-def run_rules_pipeline(processed_dir: Path) -> RulesPipelineResult:
+def run_rules_pipeline(processed_dir: Path, db_filename: str = "ipl.duckdb") -> RulesPipelineResult:
     matches = _require_parquet(processed_dir, "matches")
     innings = _require_parquet(processed_dir, "innings")
     deliveries = _require_parquet(processed_dir, "deliveries")
@@ -96,7 +96,7 @@ def run_rules_pipeline(processed_dir: Path) -> RulesPipelineResult:
     dismissals_enriched.to_parquet(parquet_paths["dismissals_enriched"], index=False)
     innings_state.to_parquet(parquet_paths["innings_state"], index=False)
 
-    _update_duckdb(processed_dir / "ipl.duckdb", parquet_paths)
+    _update_duckdb(processed_dir / db_filename, parquet_paths)
 
     profile = _build_audit_profile(deliveries_enriched, dismissals_enriched, innings, validation_report)
 

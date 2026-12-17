@@ -58,3 +58,12 @@ def cricket_notation_value_to_legal_balls(value: float) -> int:
     if balls > 5:
         raise ValueError(f"Invalid cricket over-notation value {value!r}: ball digit {balls} > 5")
     return overs * BALLS_PER_LEGAL_OVER + balls
+
+
+def is_maiden_over(legal_balls: int, bowler_runs: int, balls_per_over: int = 6, single_bowler: bool = True) -> bool:
+    """Phase 18: a maiden = a complete over (all `balls_per_over` legal balls) bowled by
+    one bowler who conceded no runs charged to him. Byes and leg-byes don't spoil a
+    maiden (they aren't bowler runs -- `bowler_runs_conceded`); wides and no-balls do
+    (their penalty is charged to the bowler). An over shared between two bowlers (an
+    injury mid-over) is a maiden for neither."""
+    return single_bowler and legal_balls >= balls_per_over and bowler_runs == 0

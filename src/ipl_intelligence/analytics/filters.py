@@ -37,6 +37,10 @@ class AnalyticsFilters:
     the centralized 0-indexed over_number boundaries. Applies to any query built from
     deliveries_resolved/dismissals_resolved (both carry over_number); composes with
     every other filter, including Super Over policy and qualification thresholds."""
+    match_format: str | None = None
+    """Phase 18: "Test" | "ODI" | "T20" -- only meaningful on the all-format database
+    (`matchcentre`, whose resolved tables carry a `format` column); leave None on the
+    IPL database, which has no such column."""
     include_super_overs: bool = False
     """Default False -- see docs/ANALYTICS_SPEC.md "Super Over handling policy
     (Phase 3 default)". Pass True to include Super Over deliveries explicitly."""
@@ -109,6 +113,10 @@ def build_where(
     if filters.date_to is not None:
         clauses.append("start_date <= ?")
         params.append(filters.date_to)
+
+    if filters.match_format is not None:
+        clauses.append("format = ?")
+        params.append(filters.match_format)
 
     if filters.phase is not None:
         lo, hi = phase_over_range(filters.phase)

@@ -29,6 +29,10 @@ export function QualificationBadge({ qualified }) {
   )
 }
 
+/** User-facing route labels -- "blocked" is an internal routing term; to a user it
+ * means the question wasn't answered (the answer text says why). */
+const ROUTE_LABEL = { deterministic: 'deterministic', context: 'follow-up', ai: 'AI-assisted', blocked: 'not answered', clarify: 'needs clarification' }
+
 export function RouteBadge({ route }) {
-  return <span className={`badge badge-route badge-route-${route}`}>{route}</span>
+  return <span className={`badge badge-route badge-route-${route}`}>{ROUTE_LABEL[route] || route}</span>
 }

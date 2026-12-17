@@ -33,12 +33,23 @@ class ConversationSession:
     """The team focus of the last investigation, if any -- reused the same way as
     `last_match_id` so "Show me that part graphically" style follow-ups (Phase 10+)
     can stay scoped to the same team without re-stating it."""
+    last_cricket_query: object = None
+    """The last successfully-executed Phase 13 `search.model.CricketQuery` -- reused
+    by `agent._try_search_followup` so "Only after 2020." can refine a Universal
+    Search/Detective search without repeating it (brief section 30). Typed `object`
+    (not `search.model.CricketQuery`) to avoid this low-level module importing
+    Phase 13's package -- `ai.agent` imports the real type where it's used."""
     history: list[Turn] = field(default_factory=list)
     """Capped short transcript (see `agent.MAX_HISTORY_TURNS`) -- passed to the AI
     route as a compact structured note, never as raw growing chat history."""
 
     def record(self, question: str, answer: str, query: StructuredQuery | None, result: QueryResult | None) -> None:
         self.history.append(Turn(question=question, answer=answer))
+        # Any recorded answer ends the "refine the last search" context; a Universal
+        # Search handler re-sets `last_cricket_query` right after calling this, so a
+        # later terse follow-up ("in 2019") after an unrelated question can never be
+        # mistaken for a refinement of a stale search.
+        self.last_cricket_query = None
         if query is not None:
             self.last_query = query
         if result is not None:

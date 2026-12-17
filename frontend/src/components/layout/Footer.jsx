@@ -1,5 +1,8 @@
+import { Link } from 'react-router-dom'
 import { useAsync } from '../../utils/useAsync'
 import { api } from '../../api/client'
+import { BrandMark } from './NavBar'
+import { formatSeason } from '../../utils/seasons'
 import './layout.css'
 
 /** Phase 11 requirement 52: unobtrusive product metadata for trust -- dataset
@@ -11,13 +14,21 @@ export default function Footer() {
   return (
     <footer className="app-footer">
       <div className="container app-footer-inner">
+        <span className="app-footer-brand"><BrandMark size={18} /> PitchPrompt</span>
+        <Link to="/credits" className="app-footer-link">Photo &amp; data credits</Link>
         <span>
-          Historical IPL data ({meta.data_source}), seasons {meta.season_min}–{meta.season_max}
+          Historical IPL data ({meta.data_source}), seasons {formatSeason(meta.season_min, meta.season_labels)}–{formatSeason(meta.season_max, meta.season_labels)}
         </span>
         <span>
-          {meta.match_count.toLocaleString()} matches · {meta.delivery_count.toLocaleString()} deliveries · {meta.player_count.toLocaleString()} players
+          {meta.match_count.toLocaleString('en-US')} matches · {meta.delivery_count.toLocaleString('en-US')} deliveries · {meta.player_count.toLocaleString('en-US')} players
         </span>
-        <span>{meta.ai_configured ? `AI-assisted answers enabled (${meta.ai_provider})` : 'Deterministic mode — no AI provider configured'}</span>
+        <span>
+          {!meta.ai_configured
+            ? 'Deterministic mode — no AI provider configured'
+            : meta.ai_unavailable_reason
+              ? `Deterministic mode — AI unavailable right now (${meta.ai_provider})`
+              : `AI-assisted answers enabled when needed (${meta.ai_provider})`}
+        </span>
       </div>
     </footer>
   )

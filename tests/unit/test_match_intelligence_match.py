@@ -119,3 +119,25 @@ def test_zero_event_innings_produces_no_collapses_or_swings():
     assert len(mi.partnerships) == 1
     assert mi.partnerships[0].ended_by_dismissal is False
     con.close()
+
+
+def test_batch_builder_equals_single_builder(match_intelligence_db):
+    """Phase 13: `build_match_intelligence_batch` runs the same `_assemble` as the
+    single-match builder; only the documented top_scorer/top_bowler are omitted."""
+    from ipl_intelligence.match_intelligence.match import build_match_intelligence_batch
+
+    single = build_match_intelligence("mi1", connection=match_intelligence_db).model_dump()
+    for inn in single["innings"]:
+        inn["top_scorer"] = inn["top_bowler"] = None
+    batch = build_match_intelligence_batch(["mi1", "does-not-exist"], match_intelligence_db)
+    assert list(batch) == ["mi1"]  # unknown ids are skipped, never raised for
+    assert batch["mi1"].model_dump() == single
+
+
+def test_collapse_reports_start_and_end_wickets(match_intelligence_db):
+    from ipl_intelligence.match_intelligence.models import CollapseCriteria
+
+    mi = build_match_intelligence("mi1", connection=match_intelligence_db, collapse_criteria=CollapseCriteria(min_wickets=2, max_runs=10))
+    [c] = [c for c in mi.collapses if c.innings_number == 1]
+    # 18/0 just before the P2 run-out (over 1), 20/2 once P1 is caught (over 2)
+    assert (c.start_score, c.start_wickets, c.end_score, c.end_wickets) == (18, 0, 20, 2)

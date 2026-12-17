@@ -11,7 +11,11 @@ from pydantic import BaseModel
 
 from ipl_intelligence.ai.execution import ToolResult
 from ipl_intelligence.investigation.models import InvestigationResult
+from ipl_intelligence.dna.model import ArchetypeCatalog, DnaComparison, DnaReport, StrongerSearch, WeaknessReport
+from ipl_intelligence.research.model import ResearchReport
+from ipl_intelligence.visualization.spec import VisualizationSpec
 from ipl_intelligence.story.models import StoryResult
+from ipl_intelligence.understanding.model import Interpretation
 
 
 class Route(str, Enum):
@@ -29,6 +33,10 @@ class Route(str, Enum):
     """Recognized as needing AI reasoning, but no provider is configured -- or
     recognized as an unsupported/ambiguous case that must never be resolved by
     guessing, AI or otherwise."""
+    CLARIFY = "clarify"
+    """Several grounded readings fit (or none did): nothing was executed; the
+    response's `interpretation` carries the "Did you mean" options or explains what's
+    missing (see `understanding`)."""
 
 
 class AgentResponse(BaseModel):
@@ -67,3 +75,31 @@ class AgentResponse(BaseModel):
     `StoryResult` (claims, evidence, dimension results, sections) `answer` was
     composed from. A future frontend renders this directly instead of re-deriving it
     from `answer`'s prose."""
+    search: dict | None = None
+    """Set only when this question was answered via Phase 13's Universal Search/
+    Detective engine -- a JSON-safe dump of the full `search.model.SearchResponse`
+    (`items`/`evidence`/`visualizations`/`interpretation`), the same way
+    `investigation`/`story` above expose their full structured object rather than
+    just `answer`'s prose. `dict`, not the Pydantic type itself, to avoid this
+    Phase 7 module importing Phase 13's package at the type-annotation level."""
+    dna_report: DnaReport | None = None
+    """Phase 15: a player's DNA + similar players (deterministic route or the AI's
+    `player_dna` tool)."""
+    dna_comparison: DnaComparison | None = None
+    """Phase 15: two players' DNA side by side with their explained similarity."""
+    weakness_report: WeaknessReport | None = None
+    """Phase 16: a player's archetype, strengths and statistically meaningful weaknesses."""
+    stronger_search: StrongerSearch | None = None
+    """Phase 16: similar players stronger in the player's weakest (or a named) area."""
+    archetype_catalogs: list[ArchetypeCatalog] | None = None
+    """Phase 16: the discovered archetypes of one or both roles."""
+    research: ResearchReport | None = None
+    """Phase 17: a structured research report (plan, evidence, counter-evidence,
+    verdicts, synthesis) for a multi-part research question."""
+    research_visualizations: dict[str, VisualizationSpec] = {}
+    """The charts the research report refers to (`research.chart_refs`)."""
+    interpretation: Interpretation | None = None
+    """How the question was understood when the understanding layer was involved:
+    MEDIUM (executed, with "I interpreted your question as ..."), LOW/UNCLEAR
+    (route CLARIFY, options or what's needed). None for questions the fixed-phrase
+    parser recognized outright."""

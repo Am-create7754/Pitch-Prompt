@@ -64,3 +64,13 @@ export function AiNotConfiguredNotice() {
     </div>
   )
 }
+
+export function AiUnavailableNotice({ reason }) {
+  return (
+    <div className="state state-notice" role="status">
+      AI-assisted interpretation is unavailable right now: {reason}. Everything the deterministic engine
+      supports — player stats, leaderboards, comparisons, matchups, match investigations and Universal
+      Search — still works normally.
+    </div>
+  )
+}

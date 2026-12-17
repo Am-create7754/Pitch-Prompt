@@ -6,6 +6,8 @@ import { LoadingState, ErrorState, EmptyState } from '../components/common/State
 import ErrorBoundary from '../components/common/ErrorBoundary'
 import StoryView from '../components/structured/StoryView'
 import './compare-page.css'
+import PageHero from '../components/layout/PageHero'
+import './ask-page.css'
 
 const WEIGHT_DIMENSIONS_BATTING = ['runs', 'average', 'strike_rate', 'boundary_percentage', 'dot_ball_percentage']
 const WEIGHT_DIMENSIONS_BOWLING = ['wickets', 'economy', 'average', 'dot_ball_percentage']
@@ -58,8 +60,8 @@ export default function ComparePage() {
 
   return (
     <div className="container compare-page">
-      <h1>Comparison Lab</h1>
-      <p className="page-subtitle">Evidence-backed, multi-dimensional player comparison — never a single forced "better" verdict.</p>
+      <PageHero eyebrow="Head to head" title="Comparison" highlight="Lab"
+        subtitle={'Evidence-backed, multi-dimensional player comparison — never a single forced "better" verdict.'} />
 
       <div className="compare-form">
         <EntitySearchInput
@@ -111,8 +113,9 @@ export default function ComparePage() {
         </div>
 
         <div className="weights-panel">
-          <label className="ask-toggle">
+          <label className="ask-switch">
             <input type="checkbox" checked={weightsEnabled} onChange={(e) => setWeightsEnabled(e.target.checked)} />
+            <span className="ask-switch-track" aria-hidden="true"><span /></span>
             Use a custom weighting for an overall verdict
           </label>
           {weightsEnabled && (

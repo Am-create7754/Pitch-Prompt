@@ -23,49 +23,58 @@ class MatchNotFoundError(ValueError):
     pass
 
 
+_MATCH_SELECT = """
+    SELECT m.match_id, m.season_raw, m.start_date, m.venue_id, v.display_name AS venue_display_name,
+           m.teams, m.toss_winner, m.toss_decision, m.winner, m.win_by_runs, m.win_by_wickets,
+           m.result_special, m.eliminator_winner, m.dls_applied, m.stage, m.player_of_match
+    FROM matches m
+    LEFT JOIN venues v ON v.venue_id = m.venue_id
+"""
+_MATCH_COLUMNS = (
+    "match_id",
+    "season_raw",
+    "start_date",
+    "venue_id",
+    "venue_display_name",
+    "teams",
+    "toss_winner",
+    "toss_decision",
+    "winner",
+    "win_by_runs",
+    "win_by_wickets",
+    "result_special",
+    "eliminator_winner",
+    "dls_applied",
+    "stage",
+    "player_of_match",
+)
+
+
 def get_match(match_id: str, connection: duckdb.DuckDBPyConnection | None = None) -> dict:
     """Raw match-level facts for one match (Phase 1's `Match` fields plus venue
     display name) -- a thin, direct lookup, not re-modeled beyond what `matches`
     already provides (task brief: "do not over-model every internal SQL row")."""
 
     def _query(con: duckdb.DuckDBPyConnection) -> dict:
-        row = con.execute(
-            """
-            SELECT m.match_id, m.season_raw, m.start_date, m.venue_id, v.display_name AS venue_display_name,
-                   m.teams, m.toss_winner, m.toss_decision, m.winner, m.win_by_runs, m.win_by_wickets,
-                   m.result_special, m.eliminator_winner, m.dls_applied, m.stage, m.player_of_match
-            FROM matches m
-            LEFT JOIN venues v ON v.venue_id = m.venue_id
-            WHERE m.match_id = ?
-            """,
-            [match_id],
-        ).fetchone()
+        row = con.execute(_MATCH_SELECT + " WHERE m.match_id = ?", [match_id]).fetchone()
         if row is None:
             raise MatchNotFoundError(f"No match with match_id={match_id!r}")
-        cols = [
-            "match_id",
-            "season_raw",
-            "start_date",
-            "venue_id",
-            "venue_display_name",
-            "teams",
-            "toss_winner",
-            "toss_decision",
-            "winner",
-            "win_by_runs",
-            "win_by_wickets",
-            "result_special",
-            "eliminator_winner",
-            "dls_applied",
-            "stage",
-            "player_of_match",
-        ]
-        return dict(zip(cols, row, strict=True))
+        return dict(zip(_MATCH_COLUMNS, row, strict=True))
 
     if connection is not None:
         return _query(connection)
     with connect() as con:
         return _query(con)
+
+
+def get_matches(match_ids: list[str], connection: duckdb.DuckDBPyConnection) -> dict[str, dict]:
+    """Batched `get_match` -- one query, `match_id -> row` (same row shape). Unknown
+    ids are simply absent; callers that need `MatchNotFoundError` semantics use
+    `get_match`."""
+    if not match_ids:
+        return {}
+    rows = connection.execute(_MATCH_SELECT + " WHERE m.match_id IN (SELECT unnest(?))", [list(match_ids)]).fetchall()
+    return {r[0]: dict(zip(_MATCH_COLUMNS, r, strict=True)) for r in rows}
 
 
 def get_match_innings(match_id: str, connection: duckdb.DuckDBPyConnection | None = None) -> list[dict]:

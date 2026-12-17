@@ -36,11 +36,13 @@ dev = [
 # routes) must keep working with zero AI configuration. Only `pip install -e ".[ai]"`
 # plus a real ANTHROPIC_API_KEY constructs a real provider; see
 # ipl_intelligence.ai.anthropic_provider and docs/DECISIONS.md.
-# Two provider SDKs, both optional -- a user only needs the key/package for whichever
+# Three provider SDKs, all optional -- a user only needs the key/package for whichever
 # one they actually use (see ipl_intelligence.ai.config.resolve_provider_choice).
+# google-genai is Google's official Gemini SDK (`from google import genai`).
 ai = [
     "anthropic>=0.40",
     "openai>=1.50",
+    "google-genai>=2.25",
 ]
 # Optional -- static PNG/SVG/PDF export (fig.write_image) via Kaleido, which as of
 # v1.0 requires a local Chrome/Chromium install. Interactive HTML export

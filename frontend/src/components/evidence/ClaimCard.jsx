@@ -25,14 +25,14 @@ function EvidenceRow({ evidence }) {
  * it already exists), and any limitations. Never invents anything the backend
  * `Claim` doesn't already carry.
  */
-export default function ClaimCard({ claim, evidenceById, defaultOpen = false }) {
+export default function ClaimCard({ claim, evidenceById, defaultOpen = false, hideStatement = false }) {
   const [open, setOpen] = useState(defaultOpen)
   const evidenceItems = (claim.evidence_ids || []).map((id) => evidenceById[id]).filter(Boolean)
   const counterItems = (claim.counter_evidence_ids || []).map((id) => evidenceById[id]).filter(Boolean)
 
   return (
     <div className={`claim-card strength-${claim.strength}`}>
-      <p className="claim-statement">{claim.statement}</p>
+      {!hideStatement && <p className="claim-statement">{claim.statement}</p>}
       <div className="claim-badges">
         <StrengthBadge strength={claim.strength} />
       </div>

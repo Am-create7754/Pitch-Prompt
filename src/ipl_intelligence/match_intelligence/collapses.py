@@ -72,6 +72,8 @@ def detect_collapses(
                     runs_added=deliveries[end_idx].score_after - start_score,
                     legal_balls=sum(1 for d in deliveries[start_idx : end_idx + 1] if d.is_legal_delivery),
                     players_dismissed=players,
+                    start_wickets=deliveries[start_idx - 1].wickets_after if start_idx > 0 else 0,
+                    end_wickets=deliveries[end_idx].wickets_after,
                 )
             )
             i = best_end + 1  # non-overlapping: continue scanning after this collapse

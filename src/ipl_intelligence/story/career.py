@@ -83,7 +83,7 @@ def build_career_story(
         return StoryResult(
             story_type=StoryType.PLAYER_CAREER, depth=depth, question=question, headline=f"{display_name} — career story",
             conclusion=conclusion, sections=[StorySection(kind="headline", body=conclusion)], claims=[], evidence=[],
-            limitations=["No season data found for this player."],
+            limitations=["No season data found for this player."], subject_player_ids=[player_id],
         )
 
     season_series = {s: getattr(st, volume_metric) for s, st in by_season.items()}
@@ -209,4 +209,5 @@ def build_career_story(
         story_type=StoryType.PLAYER_CAREER, depth=depth, question=question, headline=f"{display_name} — {role} career story",
         conclusion=conclusion, sections=sections, claims=claims, evidence=collector.items, methodology=methodology,
         visualization_recommendations=[VisualizationRecommendation(spec_type="season_trend", title="Season progression", reason="Shows the player's trajectory across seasons.")],
+        subject_player_ids=[player_id],
     )
